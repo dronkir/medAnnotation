@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Этапы — MedAnnotation{% endblock %}
+{% block page_class %}page-wide{% endblock %}
+
+{% block content %}
+{% include "workspace/manage/_crumbs.html" with current="Этапы и задачи" %}
+<div class="page-header">
+    <h1 class="page-title">Этапы и задачи</h1>
+    <a href="{% url 'manage_stage_create' %}" class="btn btn-primary"><i class="ti ti-plus" aria-hidden="true"></i> Новый этап</a>
+</div>
+{% include "workspace/manage/_tabs.html" %}
+
+<div class="card table-card">
+    <table class="data-table">
+        <thead><tr><th>Этап</th><th class="num">Задач</th><th class="num">Новые</th><th class="num">В работе</th><th class="num">На проверке</th><th class="num">Принято</th><th class="num">Диагнозов</th><th></th></tr></thead>
+        <tbody>
+        {% for s in stages %}
+            <tr>
+                <td><a class="link-quiet" style="font-weight:500;" href="{% url 'manage_stage_tasks' s.pk %}">{{ s.name }}</a></td>
+                <td class="num">{{ s.total }}</td>
+                <td class="num">{{ s.n_new }}</td>
+                <td class="num">{{ s.n_in_progress }}</td>
+                <td class="num">{{ s.n_under_review }}</td>
+                <td class="num">{{ s.n_approved }}</td>
+                <td class="num"><a class="link" href="{% url 'manage_diagnoses' %}?stage={{ s.pk }}">{{ s.diagnoses_total }}</a></td>
+                <td class="actions">
+                    <a class="btn btn-sm" href="{% url 'manage_stage_tasks' s.pk %}">Задачи</a>
+                    <a class="btn btn-sm" href="{% url 'manage_stage_add_studies' s.pk %}"><i class="ti ti-plus" aria-hidden="true"></i> Снимки</a>
+                    <a class="btn btn-sm btn-icon" href="{% url 'manage_stage_edit' s.pk %}" title="Настройки этапа" aria-label="Настройки этапа"><i class="ti ti-pencil" aria-hidden="true"></i></a>
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="8" class="muted" style="text-align:center; padding:24px;">Этапов нет. <a class="link" href="{% url 'manage_stage_create' %}">Создайте первый</a>.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

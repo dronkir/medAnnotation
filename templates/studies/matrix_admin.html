@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Матрица (Admin) — {{ stage_study.study.title }}{% endblock %}
+{% block nav_studies %}active{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'stage_list' %}">Исследования</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <a href="{% url 'study_list' stage_study.stage.id %}">{{ stage_study.stage }}</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <a href="{% url 'study_detail' stage_study.stage.id stage_study.id %}">{{ stage_study.study.title }}</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <span>Матрица (обзор)</span>
+</div>
+{% include "studies/_study_tabs.html" %}
+
+<div class="page-header">
+    <h1 class="page-title">Обзор матриц экспертов</h1>
+    <div style="display:flex;gap:8px;">
+        <a href="{% url 'matrix_final' stage_study.stage.id stage_study.id %}" class="btn btn-primary">
+            <i class="ti ti-check" aria-hidden="true"></i> Итоговая матрица
+        </a>
+    </div>
+</div>
+
+{# ── Матрицы каждого эксперта ── #}
+{% for item in expert_matrices %}
+<h2 style="margin:24px 0 8px;font-size:16px;font-weight:600;">
+    <i class="ti ti-user" aria-hidden="true"></i>
+    {{ item.expert.get_full_name|default:item.expert.username }}
+</h2>
+<div class="card" style="padding:0;margin-bottom:8px;">
+    {% if item.matrix %}
+        {% include "studies/_matrix_table.html" with matrix=item.matrix upper_teeth=upper_teeth lower_teeth=lower_teeth editable=False %}
+    {% else %}
+        <div class="empty"><div class="empty-title">Нет отметок</div></div>
+    {% endif %}
+</div>
+{% empty %}
+<div class="card">
+    <div class="empty">
+        <i class="ti ti-users-off"></i>
+        <div class="empty-title">Ни один эксперт ещё не заполнил матрицу</div>
+    </div>
+</div>
+{% endfor %}
+
+{# ── Расхождения ── #}
+{% if discrepancies %}
+<h2 style="margin:32px 0 12px;font-size:16px;font-weight:600;">
+    <i class="ti ti-alert-triangle" aria-hidden="true"></i> Расхождения
+</h2>
+<div class="card" style="padding:0;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="padding-left:20px;">Диагноз</th>
+                <th>Зуб</th>
+                {% for item in expert_matrices %}
+                    <th style="text-align:center;">
+                        {{ item.expert.get_full_name|default:item.expert.username }}
+                    </th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+        {% for d in discrepancies %}
+            <tr>
+                <td style="padding-left:20px;">{{ d.diagnosis.diagnosis_text }}</td>
+                <td>{{ d.tooth }}</td>
+                {% for vote in d.votes %}
+                    <td style="text-align:center;">
+                        {% if vote.is_present %}
+                            <i class="ti ti-check" style="color:var(--color-success);" aria-hidden="true"></i>
+                        {% else %}
+                            <i class="ti ti-x" style="color:var(--color-danger);" aria-hidden="true"></i>
+                        {% endif %}
+                    </td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div style="margin-top:24px;" class="alert alert-success">
+    <i class="ti ti-circle-check" aria-hidden="true"></i>
+    Все эксперты единодушны — расхождений нет.
+</div>
+{% endif %}
+
+{% endblock %}

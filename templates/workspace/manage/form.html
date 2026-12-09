@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}{{ title }} — MedAnnotation{% endblock %}
+
+{% block content %}
+{% include "workspace/manage/_crumbs.html" with current=title %}
+<div class="page-header"><h1 class="page-title">{{ title }}</h1></div>
+
+{% if intro.kind == 'user' %}
+<div class="card form-card">
+    <div class="file-row">
+        <div class="avatar">{% initials intro.target %}</div>
+        <div style="flex:1;">
+            <div class="file-name">{{ intro.target.username }}</div>
+            <div class="file-meta">Последний вход: {{ intro.target.last_login|date:"d.m.Y H:i"|default:"ещё не входил" }}, в системе с {{ intro.target.date_joined|date:"d.m.Y" }}</div>
+        </div>
+        <a class="btn btn-sm" href="{% url 'manage_user_password' intro.target.pk %}"><i class="ti ti-key" aria-hidden="true"></i> Задать пароль</a>
+    </div>
+</div>
+{% elif intro.kind == 'task' %}
+<div class="card form-card">
+    <div class="file-row">
+        <div class="file-icon"><i class="ti ti-scan" aria-hidden="true"></i></div>
+        <div style="flex:1;">
+            <div class="file-name">{{ intro.task.study }}</div>
+            <div class="file-meta">{{ intro.task.stage }}</div>
+        </div>
+        {% task_badge intro.task.status %}
+        <a class="btn btn-sm" href="{% url 'study_detail' intro.task.stage_id intro.task.pk %}">Открыть задачу</a>
+    </div>
+</div>
+{% elif intro.kind == 'study' and intro.tasks %}
+<div class="card form-card">
+    <div class="card-title"><i class="ti ti-stack-2" aria-hidden="true"></i> Задачи по этому снимку</div>
+    {% for t in intro.tasks %}
+    <div class="file-row">
+        <div style="flex:1;"><a class="link-quiet file-name" href="{% url 'study_detail' t.stage_id t.pk %}">{{ t.stage }}</a></div>
+        {% task_badge t.status %}
+        <a class="btn btn-sm" href="{% url 'manage_task_edit' t.pk %}?next={{ request.get_full_path|urlencode }}">Изменить</a>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="card form-card">
+    <form method="post" {% if form.is_multipart %}enctype="multipart/form-data"{% endif %} id="main-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+        {% include "workspace/_form_fields.html" %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ submit }}</button>
+            {% if intro.kind == 'study_create' or intro.kind == 'add_another' %}
+            <button type="submit" name="add_another" value="1" class="btn">{{ submit }} и добавить ещё</button>
+            {% endif %}
+            <a href="{{ back_url }}" class="btn">Отмена</a>
+            {% if delete_url %}
+            <span class="spacer"></span>
+            <a href="{{ delete_url }}" class="btn btn-danger"><i class="ti ti-trash" aria-hidden="true"></i> Удалить</a>
+            {% endif %}
+        </div>
+        {% if form.is_multipart %}
+        <p class="form-help" id="upload-hint" style="display:none; margin-top:10px;">
+            <i class="ti ti-loader-2" aria-hidden="true"></i> Файл загружается — не закрывайте страницу. Крупные архивы идут несколько минут.
+        </p>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if form.is_multipart %}
+<script>
+document.getElementById('main-form').addEventListener('submit', function () {
+    document.getElementById('upload-hint').style.display = 'block';
+    this.querySelectorAll('button[type=submit]').forEach(function (b) {
+        setTimeout(function () { b.disabled = true; }, 0);
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

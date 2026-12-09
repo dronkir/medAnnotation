@@ -1,0 +1,50 @@
+{# Таблица этапов с прогрессом. Ожидает stages (из views.stage_progress) и manage_links (bool). #}
+<div class="card table-card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Этап</th>
+                <th class="num">Задач</th>
+                <th class="num" title="Ещё никто не взял">Новые</th>
+                <th class="num">В работе</th>
+                <th class="num">На проверке</th>
+                <th class="num">Принято</th>
+                <th style="min-width:140px;">Готовность</th>
+                {% if manage_links %}<th></th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+        {% for s in stages %}
+            <tr>
+                <td><a class="link-quiet" href="{% url 'study_list' s.pk %}" style="font-weight:500;">{{ s.name }}</a></td>
+                <td class="num">{{ s.total }}</td>
+                <td class="num">{% if s.n_new %}<a class="link" href="{% url 'study_list' s.pk %}?status=NEW">{{ s.n_new }}</a>{% else %}<span class="muted">0</span>{% endif %}</td>
+                <td class="num">{{ s.n_in_progress }}</td>
+                <td class="num">{{ s.n_under_review }}</td>
+                <td class="num">{{ s.n_approved }}</td>
+                <td>
+                    {% if s.total %}
+                    <div class="progress" title="Принято {{ s.done_pct }}%">
+                        <span class="p-done" style="width: {% widthratio s.n_approved s.total 100 %}%"></span>
+                        <span class="p-review" style="width: {% widthratio s.n_under_review s.total 100 %}%"></span>
+                        <span class="p-progress" style="width: {% widthratio s.n_in_progress s.total 100 %}%"></span>
+                        <span class="p-rejected" style="width: {% widthratio s.n_rejected s.total 100 %}%"></span>
+                    </div>
+                    {% else %}<span class="muted">пусто</span>{% endif %}
+                </td>
+                {% if manage_links %}
+                <td class="actions"><a class="btn btn-sm" href="{% url 'manage_stage_tasks' s.pk %}">Задачи</a></td>
+                {% endif %}
+            </tr>
+        {% empty %}
+            <tr><td colspan="8" class="muted" style="text-align:center; padding:24px;">Этапов пока нет</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+<div class="legend" style="margin:8px 2px 0;">
+    <span><i style="background:var(--badge-done-text)"></i>принято</span>
+    <span><i style="background:var(--badge-review-text)"></i>на проверке</span>
+    <span><i style="background:var(--badge-progress-text)"></i>в работе</span>
+    <span><i style="background:var(--badge-rejected-text)"></i>отклонено</span>
+</div>

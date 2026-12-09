@@ -1,0 +1,19 @@
+{% comment %}
+Вкладки страницы задачи: одна полоса на detail, матрицах и истории.
+Ожидает stage_study в контексте — он есть во всех этих view.
+{% endcomment %}
+{% load workspace_tags %}
+{% with n=request.resolver_match.url_name sid=stage_study.stage_id pk=stage_study.pk %}
+<div class="tab-bar" aria-label="Разделы задачи">
+    <a class="tab {% if n == 'study_detail' %}active{% endif %}" href="{% url 'study_detail' sid pk %}"><i class="ti ti-file-description" aria-hidden="true"></i>Задача</a>
+    <a class="tab {% if n == 'matrix' %}active{% endif %}" href="{% url 'matrix' sid pk %}"><i class="ti ti-chart-grid-dots" aria-hidden="true"></i>{% if request.user.role == 'ADMIN' %}Матрицы экспертов{% elif request.user.role == 'ANNOTATOR' %}Матрица{% else %}Моя матрица{% endif %}</a>
+    <a class="tab {% if n == 'matrix_final' %}active{% endif %}" href="{% url 'matrix_final' sid pk %}"><i class="ti ti-checks" aria-hidden="true"></i>Итоговая матрица</a>
+    {% if request.user|can_review %}
+    <a class="tab {% if n == 'mark_history' %}active{% endif %}" href="{% url 'mark_history' sid pk %}"><i class="ti ti-history" aria-hidden="true"></i>История</a>
+    <a class="tab" href="{% url 'review_queue' %}?status=UPLOADED&stage={{ sid }}"><i class="ti ti-checklist" aria-hidden="true"></i>Проверка этапа</a>
+    {% endif %}
+    {% if request.user|can_manage %}
+    <a class="tab" href="{% url 'manage_task_edit' pk %}?next={{ request.get_full_path|urlencode }}" style="margin-left:auto;"><i class="ti ti-settings" aria-hidden="true"></i>Изменить задачу</a>
+    {% endif %}
+</div>
+{% endwith %}

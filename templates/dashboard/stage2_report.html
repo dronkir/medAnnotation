@@ -1,0 +1,425 @@
+{% load static %}<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Второй этап разметки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#F3F6F7; --surface:#FFFFFF; --ink:#15212B; --muted:#5A6873; --line:#DCE3E7; --soft:#EAF0F2;
+  --crown:#D9573F; --pin:#23914A; --implant:#1C74D1; --warn:#B7791F; --bad:#C23B2F;
+  --crown-rgb:217,87,63; --pin-rgb:35,145,74; --implant-rgb:28,116,209;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --sans:"Golos Text",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;--bg:#10161B;--surface:#172028;--ink:#E6ECEF;--muted:#94A3AD;--line:#2A3640;--soft:#1D2831;
+  --crown:#F0806A;--pin:#4CC274;--implant:#5AA6F2;--warn:#E3A948;--bad:#F07167;
+  --crown-rgb:240,128,106;--pin-rgb:76,194,116;--implant-rgb:90,166,242;}}
+:root[data-theme="dark"]{
+  color-scheme:dark;--bg:#10161B;--surface:#172028;--ink:#E6ECEF;--muted:#94A3AD;--line:#2A3640;--soft:#1D2831;
+  --crown:#F0806A;--pin:#4CC274;--implant:#5AA6F2;--warn:#E3A948;--bad:#F07167;
+  --crown-rgb:240,128,106;--pin-rgb:76,194,116;--implant-rgb:90,166,242;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);padding-inline:16px;padding-block:28px 64px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:36px}
+h1{font-size:30px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:19px;margin:0 0 4px;font-weight:600;text-wrap:balance}
+.lead{color:var(--muted);margin:6px 0 0;max-width:68ch}
+.sec-sub{color:var(--muted);margin:0 0 16px;font-size:14px;max-width:72ch}
+.eyebrow{font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.notice{border:1px solid var(--line);border-left:4px solid var(--warn);background:var(--surface);padding:14px 16px;border-radius:6px;max-width:80ch;font-size:14px}
+.notice b{font-weight:600}
+code{font:13px var(--mono);background:var(--soft);padding:1px 5px;border-radius:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.kpi{background:var(--surface);padding:14px 16px}
+.kpi .v{font:600 26px/1.1 var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .k{color:var(--muted);font-size:13px;margin-top:4px}
+.kpi.crown .v{color:var(--crown)}.kpi.pin .v{color:var(--pin)}.kpi.implant .v{color:var(--implant)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tab{font:500 13px var(--sans);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.tab:hover{border-color:var(--muted)}
+.tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab:focus-visible,input:focus-visible{outline:2px solid var(--implant);outline-offset:2px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.dot.crown{background:var(--crown)}.dot.pin{background:var(--pin)}.dot.implant{background:var(--implant)}
+.scroll{overflow-x:auto}
+.odo{display:grid;grid-template-columns:repeat(7,minmax(46px,1fr)) 14px repeat(7,minmax(46px,1fr));gap:4px;min-width:720px}
+.odo .gap{grid-row:span 1}
+.odo .jaw{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--muted);font-size:12px;padding:2px 2px}
+.tooth{border-radius:6px;border:1px solid var(--line);padding:6px 4px 7px;text-align:center;position:relative;min-height:74px;display:flex;flex-direction:column;justify-content:space-between}
+.tooth .n{font:600 12px var(--mono);color:var(--muted)}
+.tooth .c{font:600 17px var(--mono);font-variant-numeric:tabular-nums}
+.tooth .p{font-size:11px;color:var(--muted)}
+.tooth.hot .n,.tooth.hot .p{color:inherit;opacity:.85}
+.midline{border-left:1px dashed var(--line);margin:0 6px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:12px;margin-top:12px}
+.ramp{width:140px;height:8px;border-radius:4px;border:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+svg text{fill:var(--muted);font:11px var(--mono)}
+svg .lbl{fill:var(--ink);font:12px var(--sans)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface);position:sticky;top:0}
+td.num{text-align:right;font:13px var(--mono);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin:1px 3px 1px 0;white-space:nowrap}
+.chip.none{color:var(--bad);border-color:var(--bad)}
+.mini{display:grid;grid-template-columns:repeat(14,7px);gap:1px;width:max-content}
+.mini i{width:7px;height:7px;background:var(--soft);display:block;border-radius:1px}
+.mini i.m{margin-left:3px}
+.search{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.search input{font:14px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);min-width:0;flex:1 1 220px;max-width:340px}
+.tablebox{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.matrix td,.matrix th{text-align:center}
+.matrix th:first-child,.matrix td:first-child{text-align:left}
+.issues{display:grid;gap:14px}
+.issue{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.issue h3{font-size:15px;margin:0 0 6px;font-weight:600;display:flex;gap:8px;align-items:center}
+.sev{font:600 10px var(--sans);letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:4px;color:#fff}
+.sev.w{background:var(--warn)}.sev.b{background:var(--bad)}
+.issue ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.issue li{margin:2px 0}
+.issue p{margin:0;font-size:13px;color:var(--muted)}
+.foot{color:var(--muted);font-size:12px}
+.topnav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.topnav a{color:var(--implant);text-decoration:none}
+.topnav a:hover{text-decoration:underline}
+.tag-demo{font:600 10px var(--sans);letter-spacing:.07em;text-transform:uppercase;vertical-align:middle;margin-left:6px;padding:2px 7px;border-radius:4px;border:1px solid var(--warn);color:var(--warn)}
+.demo-band{border:1px dashed var(--warn);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(183,121,31,.06) 10px 20px)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:13px;margin-bottom:16px}
+.ctrl input[type=range]{width:160px;accent-color:var(--implant)}
+.ctrl b{font:600 13px var(--mono);color:var(--ink)}
+.qcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.qc{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:8px}
+.qc .nm{font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+.qc .f1{font:600 28px/1 var(--mono)}
+.qc .row{display:grid;grid-template-columns:70px 1fr 44px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.qc .trk{height:6px;background:var(--soft);border-radius:3px;overflow:hidden}.qc .trk span{display:block;height:100%;background:var(--ink);opacity:.75}
+.qc .row .num{font:12px var(--mono);text-align:right;color:var(--ink)}
+.grade{font:600 10px var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;color:#fff}
+
+@media (max-width:520px){h1{font-size:24px}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<nav class="topnav"><a href="{% url 'stage_list' %}">← К этапам</a><span>Данные от {{ built_at|date:"d.m.Y H:i" }}</span></nav>
+
+  <header>
+    <div class="eyebrow">medAnnotation · этап 2 · импланты, коронки, штифты</div>
+    <h1 style="margin-top:8px">Второй этап разметки</h1>
+    <p class="lead">Эталон врачей по {{ report.patients|length }} пациентам и покрытие этого эталона работой четырёх разметчиков. Источник: таблицы «Проверка разметки» и «Реестр снимков Интан» из проекта.</p>
+  </header>
+
+
+  <section class="kpis" id="kpis"></section>
+
+  <section>
+    <h2>Где врачи видят конструкции</h2>
+    <p class="sec-sub">Формула зубов по FDI, вид со стороны врача: правая сторона пациента слева. В ячейке указано, у скольких из {{ report.patients|length }} пациентов на этом зубе отмечена конструкция. Восьмёрок в таблицах ответов нет.</p>
+    <div class="panel">
+      <div class="tabs" role="group" aria-label="Тип конструкции" id="segTabs"></div>
+      <div class="scroll"><div class="odo" id="odo"></div></div>
+      <div class="legend" id="odoLegend"></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div>
+      <h2>Нагрузка на пациента</h2>
+      <p class="sec-sub">Сколько зубов с конструкцией у одного пациента (любой из трёх типов).</p>
+      <div class="panel"><svg id="histo" width="100%" viewBox="0 0 480 230" role="img" aria-label="Распределение пациентов по числу зубов с конструкциями"></svg></div>
+    </div>
+    <div>
+      <h2>Типы по челюстям</h2>
+      <p class="sec-sub">Сумма отметок «да» по верхней и нижней челюсти.</p>
+      <div class="panel"><svg id="jaws" width="100%" viewBox="0 0 480 230" role="img" aria-label="Отметки по челюстям"></svg></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Покрытие эталона разметчиками</h2>
+    <p class="sec-sub">Папки разметчиков сопоставлены с ФИО из ответов врачей по реестру, с поправкой на опечатки в именах. Одного пациента может быть несколько снимков, поэтому папок бывает больше, чем пациентов.</p>
+    <div class="grid2">
+      <div class="panel"><svg id="annBars" width="100%" viewBox="0 0 480 220" role="img" aria-label="Покрытие по разметчикам"></svg></div>
+      <div class="panel">
+        <div class="eyebrow" style="margin-bottom:10px">Общие пациенты с эталоном, по парам</div>
+        <div class="scroll"><table class="matrix" id="pairs"></table></div>
+        <p class="foot" style="margin:10px 0 0">Эти пары пригодны для оценки согласия разметчиков (Dice) в <code>3_analyze_annotations.py</code>. Егор и Владимир почти не пересекаются.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="quality">
+    <h2>Качество разметки <span class="tag-demo">пример</span></h2>
+    <p class="sec-sub">Сегмент разметчика засчитывается на зубе, если перекрывает не меньше порога объёма зуба 1-го этапа (<code>intersection_%</code>). Дальше каждая пара «зуб × тип» сравнивается с ответом врача: попадание, пропуск или лишняя отметка.</p>
+    <div class="panel ctrl">
+      <label for="errRate">Доля ошибок <b id="errVal">10%</b></label>
+      <input id="errRate" type="range" min="0" max="30" step="1" value="10">
+      <label for="thr">Порог пересечения <b id="thrVal">50%</b></label>
+      <input id="thr" type="range" min="10" max="90" step="5" value="50">
+      <button class="tab" type="button" id="reseed">Другая выборка</button>
+    </div>
+    <div class="qcards" id="qcards"></div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="panel">
+        <div class="eyebrow" style="margin-bottom:10px">F1 по разметчикам и типам</div>
+        <div class="scroll"><table class="matrix" id="f1tab"></table></div>
+        <p class="foot" style="margin:10px 0 0">Точность: доля отметок разметчика, подтверждённых врачом. Полнота: доля отметок врача, найденных разметчиком.</p>
+      </div>
+      <div class="panel"><div class="eyebrow" style="margin-bottom:6px">Типы ошибок</div><svg id="errBars" width="100%" viewBox="0 0 480 210" role="img" aria-label="Пропуски и лишние отметки по разметчикам"></svg></div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="panel"><div class="eyebrow" style="margin-bottom:6px">Распределение intersection_%</div><svg id="ovHist" width="100%" viewBox="0 0 480 220" role="img" aria-label="Распределение процента пересечения"></svg></div>
+      <div class="panel"><div class="eyebrow" style="margin-bottom:6px">Ошибки по зубам, все разметчики</div><svg id="toothErr" width="100%" viewBox="0 0 480 220" role="img" aria-label="Ошибки по номерам зубов"></svg></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="eyebrow" style="margin-bottom:10px">Кого пересмотреть в первую очередь</div>
+      <div class="scroll"><table id="worst"></table></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Что стоит поправить до расчёта</h2>
+    <p class="sec-sub">Найдено при сведении таблиц. Каждая из этих проблем тихо выбрасывает пациента из сверки с эталоном.</p>
+    <div class="issues" id="issues"></div>
+  </section>
+
+  <section>
+    <h2>Пациенты</h2>
+    <p class="sec-sub">Мини-формула: верхний ряд — верхняя челюсть (17→11 | 21→27), нижний — нижняя (47→41 | 31→37). Цвет показывает конструкцию на зубе; если их несколько, приоритет у импланта, затем у штифта.</p>
+    <div class="search">
+      <input id="q" type="search" placeholder="Поиск по ФИО" aria-label="Поиск по ФИО">
+      <div class="tabs" style="margin:0" role="group" aria-label="Фильтр" id="filt"></div>
+    </div>
+    <div class="tablebox"><table id="ptab"></table></div>
+  </section>
+
+  <p class="foot">Данные собраны {{ built_at|date:"d.m.Y H:i" }} скриптом <code>pipeline/build_stage2_report.py</code>. При повторах ФИО в разных таблицах взят «1 пачка 2 этап / Лист1», затем «Лист2», затем «коронки 2 этап».</p>
+</div>
+
+{{ report|json_script:"report-data" }}
+<script>
+const D = JSON.parse(document.getElementById('report-data').textContent);
+const SEG = [{k:'crown',ru:'Коронка',pl:'коронки'},{k:'pin',ru:'Штифт',pl:'штифты'},{k:'implant',ru:'Имплант',pl:'импланты'}];
+const P = D.patients, N = P.length;
+const UP_R=['17','16','15','14','13','12','11'], UP_L=['21','22','23','24','25','26','27'];
+const LO_R=['47','46','45','44','43','42','41'], LO_L=['31','32','33','34','35','36','37'];
+const el=(t,a={},h='')=>{const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);e.innerHTML=h;return e};
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// per-tooth counts
+const cnt={}; SEG.forEach(s=>cnt[s.k]={});
+P.forEach(p=>SEG.forEach(s=>p.teeth[s.k].forEach(t=>cnt[s.k][t]=(cnt[s.k][t]||0)+1)));
+const tot=k=>P.reduce((a,p)=>a+p.teeth[k].length,0);
+const withAny=P.filter(p=>SEG.some(s=>p.teeth[s.k].length)).length;
+
+// KPIs
+const k=document.getElementById('kpis');
+[[N,'пациентов в эталоне',''],[P.filter(p=>p.batch==1).length+' / '+P.filter(p=>p.batch==2).length,'1-я / 2-я пачка',''],
+ [N-withAny,'без конструкций',''],[tot('crown'),'коронок','crown'],[tot('pin'),'штифтов','pin'],[tot('implant'),'имплантов','implant'],
+ [P.filter(p=>p.n_ann>=2).length,'размечены ≥2 разметчиками','']]
+ .forEach(([v,l,c])=>k.append(el('div',{class:'kpi '+c},`<div class="v">${v}</div><div class="k">${l}</div>`)));
+
+// Odontogram
+let cur='crown';
+const tabs=document.getElementById('segTabs');
+SEG.forEach(s=>{const b=el('button',{class:'tab',type:'button','aria-pressed':s.k==cur},`<span class="dot ${s.k}"></span>${s.ru}`);
+  b.onclick=()=>{cur=s.k;[...tabs.children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawOdo()};tabs.append(b)});
+function drawOdo(){
+  const o=document.getElementById('odo'); o.innerHTML='';
+  const rgb=cssv('--'+cur+'-rgb'); const max=Math.max(1,...Object.values(cnt[cur]));
+  const cell=t=>{const c=cnt[cur][t]||0, a=c/max; const hot=a>.55;
+    const d=el('div',{class:'tooth'+(hot?' hot':''),title:`Зуб ${t}: ${c} из ${N}`},`<span class="n">${t}</span><span class="c">${c}</span><span class="p">${(100*c/N).toFixed(0)}%</span>`);
+    d.style.background=`rgba(${rgb},${(0.06+a*0.9).toFixed(3)})`; if(hot) d.style.color='#fff'; d.style.borderColor=c?`rgba(${rgb},.45)`:''; return d};
+  o.append(el('div',{class:'jaw'},'<span>правая сторона · верхняя челюсть</span><span>левая сторона</span>'));
+  UP_R.forEach(t=>o.append(cell(t))); o.append(el('div',{class:'midline'})); UP_L.forEach(t=>o.append(cell(t)));
+  LO_R.forEach(t=>o.append(cell(t))); o.append(el('div',{class:'midline'})); LO_L.forEach(t=>o.append(cell(t)));
+  o.append(el('div',{class:'jaw'},'<span>нижняя челюсть</span><span></span>'));
+  document.getElementById('odoLegend').innerHTML=`<span>0</span><span class="ramp" style="background:linear-gradient(90deg,rgba(${rgb},.06),rgba(${rgb},.96))"></span><span>${max} пац.</span><span>· всего отметок: <b style="color:var(--ink)">${tot(cur)}</b></span>`;
+}
+drawOdo();
+
+// Histogram of teeth-with-any-construction per patient
+(function(){
+  const s=document.getElementById('histo'); const bins=[['0',0,0],['1',1,1],['2',2,2],['3–4',3,4],['5–7',5,7],['8–11',8,11],['12–15',12,15],['16+',16,99]];
+  const v=P.map(p=>new Set(SEG.flatMap(x=>p.teeth[x.k])).size);
+  const c=bins.map(([l,a,b])=>v.filter(x=>x>=a&&x<=b).length); const max=Math.ceil(Math.max(...c)/10)*10;
+  const L=34,R=10,T=14,B=34,W=480-L-R,H=230-T-B, bw=W/bins.length;
+  let h=''; for(let g=0;g<=max;g+=10){const y=T+H-H*g/max;h+=`<line x1="${L}" x2="${480-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${g}</text>`}
+  c.forEach((n,i)=>{const bh=H*n/max,x=L+i*bw+5,y=T+H-bh;
+    h+=`<rect x="${x}" y="${y}" width="${bw-10}" height="${bh}" rx="3" fill="${i==0?'var(--muted)':'var(--ink)'}" opacity="${i==0?.35:.8}"/><text x="${x+(bw-10)/2}" y="${y-5}" text-anchor="middle" class="lbl">${n}</text><text x="${x+(bw-10)/2}" y="${T+H+16}" text-anchor="middle">${bins[i][0]}</text>`});
+  h+=`<text x="${L+W/2}" y="${230-4}" text-anchor="middle">зубов с конструкцией у пациента</text>`; s.innerHTML=h;
+})();
+
+// Jaw split grouped bars
+(function(){
+  const s=document.getElementById('jaws'); const up=t=>t[0]=='1'||t[0]=='2';
+  const rows=SEG.map(x=>({k:x.k,ru:x.ru,u:P.reduce((a,p)=>a+p.teeth[x.k].filter(up).length,0),l:P.reduce((a,p)=>a+p.teeth[x.k].filter(t=>!up(t)).length,0)}));
+  const max=Math.ceil(Math.max(...rows.flatMap(r=>[r.u,r.l]))/100)*100;
+  const L=84,R=40,T=10,W=480-L-R; let h='';
+  for(let g=0;g<=max;g+=100){const x=L+W*g/max;h+=`<line x1="${x}" x2="${x}" y1="${T}" y2="200" stroke="var(--line)"/><text x="${x}" y="216" text-anchor="middle">${g}</text>`}
+  rows.forEach((r,i)=>{const y=T+8+i*64;
+    h+=`<text x="${L-10}" y="${y+22}" text-anchor="end" class="lbl">${r.ru}</text>`;
+    [['u','верх',0],['l','низ',1]].forEach(([f,lab,j])=>{const w=W*r[f]/max,yy=y+j*20;
+      h+=`<rect x="${L}" y="${yy}" width="${w}" height="16" rx="2" fill="var(--${r.k})" opacity="${j?0.55:1}"/><text x="${L+w+6}" y="${yy+12}">${r[f]} ${lab}</text>`})});
+  s.innerHTML=h;
+})();
+
+// Annotator coverage bars
+(function(){
+  const s=document.getElementById('annBars'); const A=Object.entries(D.ann);
+  const max=Math.ceil(Math.max(...A.map(([,v])=>v.total))/20)*20; const L=92,R=64,T=8,W=480-L-R; let h='';
+  for(let g=0;g<=max;g+=40){const x=L+W*g/max;h+=`<line x1="${x}" x2="${x}" y1="${T}" y2="192" stroke="var(--line)"/><text x="${x}" y="208" text-anchor="middle">${g}</text>`}
+  A.forEach(([n,v],i)=>{const y=T+10+i*46, mw=W*(v.total-v.unmatched.length)/max, uw=W*v.unmatched.length/max;
+    h+=`<text x="${L-10}" y="${y+14}" text-anchor="end" class="lbl">${n}</text>
+    <rect x="${L}" y="${y}" width="${mw}" height="20" rx="2" fill="var(--ink)" opacity=".8"/>
+    <rect x="${L+mw}" y="${y}" width="${uw}" height="20" fill="var(--bad)"/>
+    <text x="${L+mw+uw+6}" y="${y+14}">${v.total}</text>
+    <text x="${L}" y="${y+33}" style="font-size:10px">${v.in_ref} пац. в эталоне · ${v.unmatched.length} папок без ответа врачей</text>`});
+  s.innerHTML=h;
+})();
+
+// Pair matrix
+(function(){
+  const names=Object.keys(D.ann), t=document.getElementById('pairs');
+  const g=(a,b)=>a==b?D.ann[a].in_ref:(D.pair[a+'|'+b]??D.pair[b+'|'+a]??0);
+  let h='<tr><th></th>'+names.map(n=>`<th>${n}</th>`).join('')+'</tr>';
+  names.forEach(a=>{h+=`<tr><td>${a}</td>`+names.map(b=>{const v=g(a,b);const same=a==b;
+    const al=same?0:Math.min(1,v/160);return `<td class="num" style="text-align:center;${same?'color:var(--muted)':''};background:${same?'transparent':`rgba(${cssv('--implant-rgb')},${(al*.5).toFixed(2)})`}">${v}</td>`}).join('')+'</tr>'});
+  t.innerHTML=h;
+})();
+
+// Issues
+(function(){
+  const box=document.getElementById('issues');
+  const noRef=[...new Set(Object.values(D.ann).flatMap(v=>v.unmatched))];
+  const orphan=P.filter(p=>p.n_ann==0).map(p=>p.fio);
+  const items=[
+    ['b','Опечатки в ФИО: пациент выпадает из сопоставления',`<p>Имя папки у разметчиков и ФИО в ответах врачей не совпадают, поэтому <code>normalize_text</code> их не сведёт. Здесь они сопоставлены вручную.</p><ul>
+      <li>Заболодский ↔ <b>Заболотский</b> Александр Николаевич</li>
+      <li>Повеликина ↔ <b>Повелкина</b> Надежда <b>Сергеевнаа</b> (лишняя «а» в таблице врачей)</li>
+      <li>Тетерятник ↔ <b>Тетеряткин</b> Маргарита Алексеевна</li>
+      <li>Тискарева Галина <b>Александровна</b> (реестр) ↔ Тискарева Галина <b>Николаевна</b> (ответы врачей)</li>
+      <li>agaeva_ajnura_gadzhigusejn_kyzy ↔ Агаева Айнура, andreev_aleksandr_gennad_evich и andreev_aleksandr_vasil_evich ↔ Андреев Александр: в реестре для этих папок нет ФИО из ответов врачей</li></ul>`],
+    ['w','Размечено, но ответов врачей нет',`<p>Эти снимки не попадут в сверку с эталоном.</p><ul>${noRef.map(x=>`<li><code>${esc(x)}</code></li>`).join('')}</ul>`],
+    ['w',`В эталоне, но ни у одного разметчика: ${orphan.length}`,`<p>В основном это Лист1 «1 пачки 2 этапа». Либо эти снимки ещё не размечены, либо папки названы иначе.</p><ul>${orphan.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`],
+  ];
+  items.forEach(([sv,t,b])=>box.append(el('div',{class:'issue'},`<h3><span class="sev ${sv}">${sv=='b'?'важно':'внимание'}</span>${t}</h3>${b}`)));
+})();
+
+// Patient table
+let fil='all';
+const F=[['all','Все'],['crown','С коронками'],['pin','Со штифтами'],['implant','С имплантами'],['none','Без разметчика']];
+const ft=document.getElementById('filt');
+F.forEach(([k,l])=>{const b=el('button',{class:'tab',type:'button','aria-pressed':k==fil},l);b.onclick=()=>{fil=k;[...ft.children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawTab()};ft.append(b)});
+function mini(p){
+  const col=t=>p.teeth.implant.includes(t)?'implant':p.teeth.pin.includes(t)?'pin':p.teeth.crown.includes(t)?'crown':'';
+  const row=(r,l)=>r.map(t=>[t,0]).concat(l.map((t,i)=>[t,i==0]));
+  return '<div class="mini">'+[...row(UP_R,UP_L),...row(LO_R,LO_L)].map(([t,m])=>{const c=col(t);return `<i class="${m?'m':''}" title="${t}" style="${c?`background:var(--${c})`:''}"></i>`}).join('')+'</div>';
+}
+function drawTab(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const rows=P.filter(p=>(!q||p.fio.toLowerCase().includes(q))&&(fil=='all'||(fil=='none'?p.n_ann==0:p.teeth[fil].length))).sort((a,b)=>a.fio.localeCompare(b.fio,'ru'));
+  let h=`<thead><tr><th>ФИО</th><th>Пачка</th><th>Формула</th><th style="text-align:right">Кор.</th><th style="text-align:right">Шт.</th><th style="text-align:right">Имп.</th><th>Разметчики</th></tr></thead><tbody>`;
+  rows.forEach(p=>{h+=`<tr><td>${esc(p.fio)}</td><td class="num" style="text-align:center">${p.batch}</td><td>${mini(p)}</td>${SEG.map(s=>`<td class="num" style="color:${p.teeth[s.k].length?`var(--${s.k})`:'var(--muted)'}">${p.teeth[s.k].length||'·'}</td>`).join('')}<td>${p.anns.length?p.anns.map(a=>`<span class="chip">${a}</span>`).join(''):'<span class="chip none">нет</span>'}</td></tr>`});
+  if(!rows.length) h+='<tr><td colspan="7" style="color:var(--muted)">Никого не нашлось. Проверьте написание ФИО.</td></tr>';
+  document.getElementById('ptab').innerHTML=h+'</tbody>';
+}
+document.getElementById('q').addEventListener('input',drawTab); drawTab();
+
+// ===== Quality (synthetic demo) =====
+const TEETH=[...UP_R,...UP_L,...LO_R,...LO_L];
+const ANN=Object.keys(D.ann);
+let seed=20260928;
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function simulate(err,thr){
+  const R=rng(seed); const nrm=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+  const clip=x=>Math.max(0,Math.min(100,x));
+  const res={}, ov=[], tooth={}; TEETH.forEach(t=>tooth[t]={fn:0,fp:0});
+  ANN.forEach(a=>{
+    const pts=P.filter(p=>p.anns.includes(a));
+    let pos=0,neg=0; pts.forEach(p=>SEG.forEach(s=>{pos+=p.teeth[s.k].length;neg+=TEETH.length-p.teeth[s.k].length}));
+    const fpRate=err*pos/Math.max(1,neg);
+    const r={pts:pts.length,seg:{},byP:[]}; SEG.forEach(s=>r.seg[s.k]={tp:0,fn:0,fp:0});
+    pts.forEach(p=>{const e={fio:p.fio,fn:0,fp:0,det:[]};
+      SEG.forEach(s=>TEETH.forEach(t=>{
+        const truth=p.teeth[s.k].includes(t); let v=0;
+        if(truth){ v = R()<err ? (R()<.6? clip(5+R()*(thr-8)) : 0) : clip(thr+ (100-thr)*(.55+.12*nrm())); }
+        else if(R()<fpRate){ v = clip(thr+(100-thr)*(.1+.5*R())); }
+        else if(R()<.004){ v = clip(R()*(thr-5)); }
+        if(v>0) ov.push({v,ok:truth});
+        const hit=v>=thr;
+        if(truth&&hit) r.seg[s.k].tp++; else if(truth){r.seg[s.k].fn++;e.fn++;tooth[t].fn++;e.det.push(`−${s.ru.toLowerCase()} ${t}`)}
+        else if(hit){r.seg[s.k].fp++;e.fp++;tooth[t].fp++;e.det.push(`+${s.ru.toLowerCase()} ${t}`)}
+      }));
+      if(e.fn+e.fp) r.byP.push({...e,a});
+    });
+    res[a]=r;
+  });
+  return {res,ov,tooth};
+}
+const met=o=>{const p=o.tp/Math.max(1,o.tp+o.fp), r=o.tp/Math.max(1,o.tp+o.fn); return {p,r,f1:(p+r)?2*p*r/(p+r):0}};
+const sum=segs=>Object.values(segs).reduce((a,b)=>({tp:a.tp+b.tp,fn:a.fn+b.fn,fp:a.fp+b.fp}),{tp:0,fn:0,fp:0});
+const pct=x=>(100*x).toFixed(1).replace('.',',')+'%';
+const grade=f=>f>=.95?['отлично','var(--pin)']:f>=.895?['норма','var(--implant)']:f>=.8?['пересмотр','var(--warn)']:['переделать','var(--bad)'];
+
+function drawQ(){
+  const err=+errRate.value/100, thr=+document.getElementById('thr').value;
+  errVal.textContent=errRate.value+'%'; thrVal.textContent=thr+'%';
+  const {res,ov,tooth}=simulate(err,thr);
+  // cards
+  qcards.innerHTML=ANN.map(a=>{const t=sum(res[a].seg),m=met(t),[g,c]=grade(m.f1);
+    const row=(l,v)=>`<div class="row"><span>${l}</span><div class="trk"><span style="width:${(100*v).toFixed(1)}%"></span></div><span class="num">${pct(v)}</span></div>`;
+    return `<div class="qc"><div class="nm">${a}<span class="grade" style="background:${c}">${g}</span></div><div class="f1">${pct(m.f1)}</div><div class="foot" style="margin-top:-4px">F1 · ${res[a].pts} пац. · ${t.tp+t.fn} отметок врача</div>${row('Точность',m.p)}${row('Полнота',m.r)}</div>`}).join('');
+  // F1 table
+  const rgb=cssv('--pin-rgb');
+  f1tab.innerHTML='<tr><th></th>'+SEG.map(s=>`<th><span class="dot ${s.k}"></span> ${s.ru}</th>`).join('')+'<th>Всего</th></tr>'+
+    ANN.map(a=>'<tr><td>'+a+'</td>'+[...SEG.map(s=>res[a].seg[s.k]),sum(res[a].seg)].map(o=>{const f=met(o).f1;const al=Math.max(0,(f-.7)/.3);return `<td class="num" style="text-align:center;background:rgba(${rgb},${(al*.45).toFixed(2)})" title="TP ${o.tp} · пропуск ${o.fn} · лишн. ${o.fp}">${pct(f)}</td>`}).join('')+'</tr>').join('');
+  // error bars
+  (function(){const s=errBars;const rows=ANN.map(a=>({a,...sum(res[a].seg)}));const mx=Math.max(10,...rows.map(r=>r.fn+r.fp));const L=92,W=480-L-60;let h='';
+    rows.forEach((r,i)=>{const y=12+i*44,w1=W*r.fn/mx,w2=W*r.fp/mx;
+      h+=`<text x="${L-10}" y="${y+13}" text-anchor="end" class="lbl">${r.a}</text><rect x="${L}" y="${y}" width="${w1}" height="18" fill="var(--bad)" rx="2"/><rect x="${L+w1}" y="${y}" width="${w2}" height="18" fill="var(--warn)" rx="2"/><text x="${L+w1+w2+6}" y="${y+13}">${r.fn} / ${r.fp}</text>`});
+    h+=`<rect x="${L}" y="192" width="10" height="10" fill="var(--bad)"/><text x="${L+16}" y="201">пропуск</text><rect x="${L+90}" y="192" width="10" height="10" fill="var(--warn)"/><text x="${L+106}" y="201">лишняя отметка</text>`;s.innerHTML=h})();
+  // overlap histogram
+  (function(){const s=ovHist,B=20,bw=100/B;const ok=Array(B).fill(0),bad=Array(B).fill(0);
+    ov.forEach(o=>{const i=Math.min(B-1,Math.floor(o.v/bw));(o.ok?ok:bad)[i]++});
+    const mx=Math.max(...ok.map((v,i)=>v+bad[i]));const L=40,R=10,T=10,H=160,W=480-L-R;let h='';
+    [0,.5,1].forEach(f=>{const y=T+H-H*f;h+=`<line x1="${L}" x2="${480-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${Math.round(mx*f)}</text>`});
+    for(let i=0;i<B;i++){const x=L+i*W/B+1,w=W/B-2,h1=H*ok[i]/mx,h2=H*bad[i]/mx;
+      h+=`<rect x="${x}" y="${T+H-h1}" width="${w}" height="${h1}" fill="var(--ink)" opacity=".7"/><rect x="${x}" y="${T+H-h1-h2}" width="${w}" height="${h2}" fill="var(--warn)"/>`}
+    const tx=L+W*thr/100;h+=`<line x1="${tx}" x2="${tx}" y1="${T-4}" y2="${T+H}" stroke="var(--bad)" stroke-dasharray="4 3"/><text x="${tx+4}" y="${T+8}" style="fill:var(--bad)">порог ${thr}%</text>`;
+    [0,25,50,75,100].forEach(g=>h+=`<text x="${L+W*g/100}" y="${T+H+16}" text-anchor="middle">${g}</text>`);
+    h+=`<rect x="${L}" y="200" width="10" height="10" fill="var(--ink)" opacity=".7"/><text x="${L+16}" y="209">врач: «да»</text><rect x="${L+110}" y="200" width="10" height="10" fill="var(--warn)"/><text x="${L+126}" y="209">врач: пусто</text>`;
+    s.innerHTML=h})();
+  // tooth errors
+  (function(){const s=toothErr;const L=34,R=6,T=10,H=150,W=480-L-R,n=TEETH.length,bw=W/n;const mx=Math.max(1,...TEETH.map(t=>tooth[t].fn+tooth[t].fp));let h='';
+    [0,.5,1].forEach(f=>{const y=T+H-H*f;h+=`<line x1="${L}" x2="${480-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-5}" y="${y+4}" text-anchor="end">${Math.round(mx*f)}</text>`});
+    TEETH.forEach((t,i)=>{const x=L+i*bw+1,a=H*tooth[t].fn/mx,b=H*tooth[t].fp/mx;
+      h+=`<rect x="${x}" y="${T+H-a}" width="${bw-2}" height="${a}" fill="var(--bad)"/><rect x="${x}" y="${T+H-a-b}" width="${bw-2}" height="${b}" fill="var(--warn)"/><text x="${x+(bw-2)/2}" y="${T+H+12}" text-anchor="middle" style="font-size:8px">${t}</text>`});
+    [[0,'верх, правая'],[7,'верх, левая'],[14,'низ, правая'],[21,'низ, левая']].forEach(([i,l])=>h+=`<text x="${L+i*bw+2}" y="${T+H+28}" style="font-size:10px">${l}</text>`);
+    s.innerHTML=h})();
+  // worst patients
+  const all=ANN.flatMap(a=>res[a].byP).sort((x,y)=>(y.fn+y.fp)-(x.fn+x.fp)).slice(0,12);
+  worst.innerHTML='<thead><tr><th>Разметчик</th><th>Пациент</th><th style="text-align:right">Пропуск</th><th style="text-align:right">Лишнее</th><th>Что именно</th></tr></thead><tbody>'+
+    all.map(e=>`<tr><td>${e.a}</td><td>${esc(e.fio)}</td><td class="num" style="color:var(--bad)">${e.fn}</td><td class="num" style="color:var(--warn)">${e.fp}</td><td style="font:12px var(--mono);color:var(--muted)">${e.det.slice(0,6).join(', ')}${e.det.length>6?' …':''}</td></tr>`).join('')+'</tbody>';
+}
+const errRate=document.getElementById('errRate'),errVal=document.getElementById('errVal'),thrVal=document.getElementById('thrVal');
+const qcards=document.getElementById('qcards'),f1tab=document.getElementById('f1tab'),errBars=document.getElementById('errBars'),ovHist=document.getElementById('ovHist'),toothErr=document.getElementById('toothErr'),worst=document.getElementById('worst');
+errRate.addEventListener('input',drawQ); document.getElementById('thr').addEventListener('input',drawQ);
+document.getElementById('reseed').onclick=()=>{seed=(seed*1103515245+12345)>>>0;drawQ()};
+drawQ();
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawOdo);
+new MutationObserver(drawOdo).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+
+</body>
+</html>

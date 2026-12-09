@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Удаление — MedAnnotation{% endblock %}
+
+{% block content %}
+{% include "workspace/manage/_crumbs.html" with current="Удаление" %}
+<div class="page-header"><h1 class="page-title">Удалить: {{ obj }}</h1></div>
+
+<div class="card form-card">
+    {% if protected %}
+        <div class="alert alert-danger">
+            <i class="ti ti-lock" aria-hidden="true"></i>
+            <span>Удалить нельзя: на эту запись ссылаются другие. Сначала уберите их.</span>
+        </div>
+        <ul class="text-sm" style="padding-left:18px;">
+            {% for p in protected %}<li>{{ p }}</li>{% endfor %}
+            {% if protected_more %}<li class="text-secondary">и ещё {{ protected_more }}</li>{% endif %}
+        </ul>
+        <div class="form-actions"><a href="{{ back_url }}" class="btn">Назад</a></div>
+    {% else %}
+        <div class="alert alert-warning">
+            <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+            <span>{{ what }} «{{ obj }}» будет удалён(а) без возможности восстановления.</span>
+        </div>
+        {% if summary %}
+        <p class="text-sm" style="margin-bottom:6px;">Вместе с ним удалятся:</p>
+        <ul class="text-sm" style="padding-left:18px; margin-bottom:12px;">
+            {% for label, n in summary %}<li>{{ label }}: {{ n }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if note %}<p class="form-help">{{ note }}</p>{% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-danger" style="background:var(--badge-rejected-bg);"><i class="ti ti-trash" aria-hidden="true"></i> Удалить</button>
+                <a href="{{ back_url }}" class="btn">Отмена</a>
+            </div>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

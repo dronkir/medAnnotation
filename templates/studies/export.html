@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}Выгрузка — MedAnnotation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Массовая выгрузка</h1>
+    <a href="{% url 'stage_list' %}" class="btn">
+        <i class="ti ti-arrow-left" aria-hidden="true"></i>
+        К исследованиям
+    </a>
+</div>
+
+{% if error %}
+<div class="alert alert-danger">
+    <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+    <div>{{ error }}</div>
+</div>
+{% endif %}
+
+{% if form.errors %}
+<div class="alert alert-danger">
+    <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+    <div>
+        {% for field, errors in form.errors.items %}
+            {% for message in errors %}{{ message }}<br>{% endfor %}
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-title">
+        <i class="ti ti-filter" aria-hidden="true"></i>
+        Фильтры
+    </div>
+
+    <form method="get" id="filter-form">
+        <div class="two-col">
+            <div class="form-group">
+                <label class="form-label" for="{{ form.date_from.id_for_label }}">Дата загрузки с</label>
+                {{ form.date_from }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ form.date_to.id_for_label }}">по</label>
+                {{ form.date_to }}
+            </div>
+        </div>
+
+        <div class="two-col">
+            <div class="form-group">
+                <label class="form-label" for="{{ form.stage.id_for_label }}">Этап</label>
+                {{ form.stage }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ form.annotator.id_for_label }}">Разметчик</label>
+                {{ form.annotator }}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Статус файла разметки</label>
+            <div class="flex gap-12 items-center" style="flex-wrap: wrap;">
+                {% for checkbox in form.statuses %}
+                <label class="text-sm flex items-center gap-8">{{ checkbox.tag }} {{ checkbox.choice_label }}</label>
+                {% endfor %}
+                <span class="text-sm text-secondary">не отмечено — все статусы</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="{{ form.layout.id_for_label }}">Структура архива</label>
+            {{ form.layout }}
+        </div>
+
+        <div class="form-group">
+            <label class="text-sm flex items-center gap-8">{{ form.seg_nrrd_only }} {{ form.seg_nrrd_only.label }}</label>
+            <label class="text-sm flex items-center gap-8 mt-16">{{ form.with_manifest }} {{ form.with_manifest.label }}</label>
+            <label class="text-sm flex items-center gap-8 mt-16">{{ form.annotations_only }} {{ form.annotations_only.label }}</label>
+        </div>
+
+        <button type="submit" class="btn">
+            <i class="ti ti-refresh" aria-hidden="true"></i>
+            Показать
+        </button>
+    </form>
+</div>
+
+{% if plan %}
+<div class="card">
+    <div class="card-title">
+        <i class="ti ti-package" aria-hidden="true"></i>
+        Что уйдёт в архив
+    </div>
+
+    <div class="two-col">
+        <div>
+            <div class="section-label">Полных пар</div>
+            <div style="font-size: 22px; font-weight: 500;">{{ plan.pairs_count }}</div>
+            <div class="text-sm text-secondary">пациентов: {{ plan.patients_count }}</div>
+        </div>
+        <div>
+            <div class="section-label">Размер архива</div>
+            <div style="font-size: 22px; font-weight: 500;">{{ archive_size_human }}</div>
+            <div class="text-sm text-secondary">лимит {{ max_size_human }}</div>
+        </div>
+    </div>
+
+    {% if too_big %}
+    <div class="alert alert-warning mt-16">
+        <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+        <div>Выгрузка больше лимита. Сузьте период или выберите одного разметчика.</div>
+    </div>
+    {% endif %}
+
+    <div class="divider"></div>
+
+    <form method="post" action="{% url 'export_download' %}">
+        {% csrf_token %}
+        <input type="hidden" name="date_from" value="{{ form.date_from.value|default_if_none:'' }}">
+        <input type="hidden" name="date_to" value="{{ form.date_to.value|default_if_none:'' }}">
+        <input type="hidden" name="stage" value="{{ form.stage.value|default_if_none:'' }}">
+        <input type="hidden" name="annotator" value="{{ form.annotator.value|default_if_none:'' }}">
+        {% for status in form.statuses.value|default_if_none:'' %}
+        <input type="hidden" name="statuses" value="{{ status }}">
+        {% endfor %}
+        {% if form.seg_nrrd_only.value %}<input type="hidden" name="seg_nrrd_only" value="on">{% endif %}
+        {% if form.with_manifest.value %}<input type="hidden" name="with_manifest" value="on">{% endif %}
+        {% if form.annotations_only.value %}<input type="hidden" name="annotations_only" value="on">{% endif %}
+        <input type="hidden" name="layout" value="{{ form.layout.value|default_if_none:'paired' }}">
+
+        <button type="submit" class="btn btn-primary" {% if not plan.pairs_count or too_big %}disabled{% endif %}>
+            <i class="ti ti-download" aria-hidden="true"></i>
+            Скачать ZIP
+        </button>
+        <span class="text-sm text-secondary" style="margin-left: 10px;">
+            сборка архива занимает время — не закрывайте вкладку
+        </span>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-title">
+        <i class="ti ti-list-check" aria-hidden="true"></i>
+        Пары «разметка + снимок»
+        <span class="text-secondary">({{ plan.pairs_count }})</span>
+    </div>
+
+    {% if items %}
+    <div style="overflow-x: auto;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Пациент</th>
+                    <th>Разметчик</th>
+                    <th>Этап</th>
+                    <th>Статус</th>
+                    <th>Загружен</th>
+                    <th>Размер</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.patient }}</td>
+                    <td>{{ item.annotator }}</td>
+                    <td>{{ item.stage }}</td>
+                    <td>{{ item.status }}</td>
+                    <td>{{ item.uploaded_at|date:"d.m.Y H:i" }}</td>
+                    <td class="text-secondary">{{ item.total_size|filesizeformat }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if plan.pairs_count > preview_limit %}
+    <div class="text-sm text-secondary mt-16">
+        Показаны первые {{ preview_limit }} строк из {{ plan.pairs_count }}. В архив уйдут все.
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty">
+        <i class="ti ti-package-off" aria-hidden="true"></i>
+        <div class="empty-title">Полных пар нет</div>
+        <div class="empty-desc">Проверьте период и фильтры</div>
+    </div>
+    {% endif %}
+</div>
+
+{% if plan.skipped_count %}
+<div class="card">
+    <div class="card-title">
+        <i class="ti ti-alert-circle" aria-hidden="true"></i>
+        Не попадёт в выгрузку
+        <span class="text-secondary">({{ plan.skipped_count }})</span>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Пациент</th>
+                    <th>Разметчик</th>
+                    <th>Этап</th>
+                    <th>Загружен</th>
+                    <th>Причина</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for skip in skipped %}
+                <tr>
+                    <td>{{ skip.patient }}</td>
+                    <td>{{ skip.annotator }}</td>
+                    <td>{{ skip.stage }}</td>
+                    <td>{{ skip.uploaded_at|date:"d.m.Y H:i" }}</td>
+                    <td class="text-secondary">{{ skip.reason_label }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if plan.skipped_count > preview_limit %}
+    <div class="text-sm text-secondary mt-16">
+        Показаны первые {{ preview_limit }} строк из {{ plan.skipped_count }}.
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

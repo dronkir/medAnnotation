@@ -1,0 +1,5 @@
+{% if form.non_field_errors %}
+<div class="alert alert-danger"><i class="ti ti-alert-circle" aria-hidden="true"></i><div>{% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div></div>
+{% endif %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in form.visible_fields %}{% include "workspace/_field.html" %}{% endfor %}

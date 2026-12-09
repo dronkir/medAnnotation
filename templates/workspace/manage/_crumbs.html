@@ -1,0 +1,7 @@
+<nav class="breadcrumb" aria-label="Навигация">
+    {% for label, url in crumbs %}
+        <a href="{{ url }}">{{ label }}</a>
+        <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    {% endfor %}
+    <span>{{ current }}</span>
+</nav>

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Управление — MedAnnotation{% endblock %}
+{% block page_class %}page-wide{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Управление</h1>
+        <div class="page-sub">Пользователи, этапы, снимки и диагнозы. Всё, что раньше делалось в /admin/.</div>
+    </div>
+</div>
+{% include "workspace/manage/_tabs.html" %}
+
+<div class="stats">
+    {% for label, n in roles %}
+    <a class="stat" href="{% url 'manage_users' %}"><div class="stat-value">{{ n }}</div><div class="stat-label">{{ label|lower }}</div></a>
+    {% endfor %}
+    <a class="stat" href="{% url 'manage_studies' %}"><div class="stat-value">{{ studies_total }}</div><div class="stat-label">снимков</div></a>
+    {% if orphan_studies %}
+    <a class="stat attention" href="{% url 'manage_studies' %}?scope=orphan"><div class="stat-value">{{ orphan_studies }}</div><div class="stat-label">снимков вне этапов</div></a>
+    {% endif %}
+    <a class="stat" href="{% url 'manage_diagnoses' %}"><div class="stat-value">{{ diagnoses_total }}</div><div class="stat-label">диагнозов в {{ taggroups_total }} группах</div></a>
+</div>
+
+<div class="card">
+    <div class="card-title"><i class="ti ti-bolt" aria-hidden="true"></i> Частые действия</div>
+    <div class="page-actions">
+        <a class="btn" href="{% url 'manage_user_create' %}"><i class="ti ti-user-plus" aria-hidden="true"></i> Добавить пользователя</a>
+        <a class="btn" href="{% url 'manage_study_create' %}"><i class="ti ti-upload" aria-hidden="true"></i> Загрузить снимок</a>
+        <a class="btn" href="{% url 'manage_stage_create' %}"><i class="ti ti-plus" aria-hidden="true"></i> Новый этап</a>
+        <a class="btn" href="{% url 'manage_diagnosis_create' %}"><i class="ti ti-plus" aria-hidden="true"></i> Новый диагноз</a>
+        <a class="btn" href="{% url 'review_queue' %}"><i class="ti ti-checklist" aria-hidden="true"></i> Очередь проверки</a>
+    </div>
+</div>
+
+<h2 class="section-label" style="margin-top:24px;">Этапы</h2>
+{% include "workspace/_stage_progress.html" with manage_links=True %}
+{% endblock %}

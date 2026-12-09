@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Вход — MedAnnotation{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <div class="card auth-card">
+        <h1 class="auth-title">Вход</h1>
+        <p class="auth-sub">Платформа разметки КТ-снимков челюсти</p>
+
+        {% if form.errors %}
+        <div class="alert alert-danger">
+            <i class="ti ti-alert-circle" aria-hidden="true"></i>
+            <span>Неверный логин или пароль. Проверьте раскладку и Caps Lock.</span>
+        </div>
+        {% elif next and user.is_authenticated %}
+        <div class="alert alert-warning">
+            <i class="ti ti-lock" aria-hidden="true"></i>
+            <span>У вашей учётной записи нет доступа к этой странице. Войдите под другой.</span>
+        </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'login' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label" for="id_username">Логин</label>
+                <input class="form-input" type="text" name="username" id="id_username"
+                       value="{{ form.username.value|default:'' }}" autocomplete="username" autofocus required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_password">Пароль</label>
+                <input class="form-input" type="password" name="password" id="id_password"
+                       autocomplete="current-password" required>
+            </div>
+            <input type="hidden" name="next" value="{{ next }}">
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:6px;">
+                Войти
+            </button>
+        </form>
+
+        <p class="form-help" style="margin-top:16px;">
+            Нет учётной записи или забыли пароль — напишите администратору проекта.
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Пользователи — MedAnnotation{% endblock %}
+{% block page_class %}page-wide{% endblock %}
+
+{% block content %}
+{% include "workspace/manage/_crumbs.html" with current="Пользователи" %}
+<div class="page-header">
+    <h1 class="page-title">Пользователи</h1>
+    <a href="{% url 'manage_user_create' %}" class="btn btn-primary"><i class="ti ti-user-plus" aria-hidden="true"></i> Добавить пользователя</a>
+</div>
+{% include "workspace/manage/_tabs.html" %}
+
+<form method="get" class="toolbar">
+    <input type="search" name="q" value="{{ q }}" class="form-input grow" placeholder="Логин, фамилия, имя или почта" aria-label="Поиск">
+    <select name="role" class="form-input" aria-label="Роль" onchange="this.form.submit()">
+        <option value="">Все роли</option>
+        {% for code, label in role_choices %}<option value="{{ code }}" {% if code == role %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="state" class="form-input" aria-label="Состояние" onchange="this.form.submit()">
+        <option value="active" {% if state == 'active' %}selected{% endif %}>Активные</option>
+        <option value="inactive" {% if state == 'inactive' %}selected{% endif %}>Отключённые</option>
+        <option value="all" {% if state == 'all' %}selected{% endif %}>Все</option>
+    </select>
+    <button class="btn" type="submit"><i class="ti ti-search" aria-hidden="true"></i> Найти</button>
+</form>
+
+<div class="card table-card">
+    <table class="data-table">
+        <thead><tr><th>Пользователь</th><th>Логин</th><th>Роль</th><th>Почта</th><th>Последний вход</th><th></th></tr></thead>
+        <tbody>
+        {% for u in page %}
+            <tr class="{% if not u.is_active %}inactive{% endif %}">
+                <td>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span class="avatar">{% initials u %}</span>
+                        <a class="link-quiet" style="font-weight:500;" href="{% url 'manage_user_edit' u.pk %}">{{ u.get_full_name|default:"—" }}</a>
+                        {% if u.is_superuser %}<span class="tag" title="Системный администратор">sysadmin</span>{% endif %}
+                        {% if not u.is_active %}<span class="tag">отключён</span>{% endif %}
+                    </div>
+                </td>
+                <td>{{ u.username }}</td>
+                <td>{{ u.get_role_display }}</td>
+                <td class="muted">{{ u.email|default:"—" }}</td>
+                <td class="muted">{{ u.last_login|date:"d.m.Y H:i"|default:"не входил" }}</td>
+                <td class="actions">
+                    {% if not u.is_superuser or request.user.is_superuser %}
+                    <a class="btn btn-sm" href="{% url 'manage_user_edit' u.pk %}">Изменить</a>
+                    <a class="btn btn-sm btn-icon" href="{% url 'manage_user_password' u.pk %}" title="Задать пароль" aria-label="Задать пароль"><i class="ti ti-key" aria-hidden="true"></i></a>
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="muted" style="text-align:center; padding:24px;">Никого не нашлось. Измените фильтр или <a class="link" href="{% url 'manage_user_create' %}">добавьте пользователя</a>.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% include "workspace/_pagination.html" %}
+{% endblock %}

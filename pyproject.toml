@@ -1,0 +1,87 @@
+[project]
+name = "med-annotation"
+version = "0.1.0"
+description = "Платформа разметки медицинских снимков и пайплайн обработки данных"
+requires-python = ">=3.12"
+
+# ─── ruff ─────────────────────────────────────────────────────────────────────
+# Половина находок из код-ревью (мусорный импорт `from pickle import TRUE`,
+# продублированные настройки, обращение к переменной до присваивания,
+# неиспользуемые имена, перекрытие переменной цикла) ловится за секунду.
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = [
+    "migrations",
+    ".venv",
+    "staticfiles",
+    "media",
+    "db.sqlite3",
+]
+
+[tool.ruff.lint]
+select = [
+    "F",      # pyflakes: неиспользуемые и неопределённые имена
+    "E",      # pycodestyle: ошибки
+    "W",      # pycodestyle: предупреждения
+    "I",      # isort: порядок импортов
+    "UP",     # pyupgrade: устаревшие конструкции
+    "B",      # flake8-bugbear: типовые ловушки
+    "BLE",    # ловля голого Exception — только осознанно, через noqa
+    "C4",     # flake8-comprehensions
+    "DTZ",    # datetime без таймзоны
+    "DJ",     # flake8-django
+    "T20",    # print() вне консольных скриптов
+    "SIM",    # flake8-simplify
+    "NPY",    # типовые ошибки numpy
+    "RUF",    # правила самого ruff
+]
+ignore = [
+    "E501",   # длину строк держим форматтером, а не ошибкой
+    "B905",   # zip(strict=) — избыточно
+    "SIM108", # тернарник вместо if/else читается хуже в расчётных местах
+    # Проект русскоязычный: комментарии, докстринги, verbose_name и имена
+    # сегментов на кириллице — норма, а не «символы, похожие на латиницу».
+    # Без этого получается 274 ложных срабатывания из 338.
+    "RUF001",
+    "RUF002",
+    "RUF003",
+    # В пайплайне принят стиль `dict()` / `list()` вместо литералов.
+    "C408",
+    # datetime.now() без таймзоны — для меток времени в именах отчётов.
+    "DTZ005",
+    # null=True на текстовых полях — в моделях так задумано.
+    "DJ001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Скрипты пайплайна и общий модуль функций — консольные, print() там по делу.
+"pipeline/[0-9]_*.py" = ["T20"]
+"pipeline/functions.py" = ["T20"]
+"pipeline/tests/*" = ["T20", "S101"]
+# 0_seg_nrrd_creator.py запускается внутри 3D Slicer: пакета `slicer`
+# в обычном окружении нет, импорт не разрешится.
+"pipeline/0_seg_nrrd_creator.py" = ["F821", "E402", "T20"]
+# Django-настройки и тесты.
+"*/settings.py" = ["E402", "F405"]
+"*/tests.py" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "med_annotation", "users", "studies", "segmentations", "diagnoses", "dashboard",
+    "constants", "functions",
+]
+
+[tool.ruff.format]
+quote-style = "preserve"
+
+# ─── pytest ───────────────────────────────────────────────────────────────────
+# Только тесты пайплайна. Тесты Django запускаются через `manage.py test`:
+# им нужна настроенная среда и тестовая база.
+
+[tool.pytest.ini_options]
+testpaths = ["pipeline/tests"]
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers"
+filterwarnings = ["ignore::DeprecationWarning"]

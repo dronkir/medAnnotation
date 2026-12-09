@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}{{ stage.name }}: задачи — MedAnnotation{% endblock %}
+{% block page_class %}page-wide{% endblock %}
+
+{% block content %}
+{% include "workspace/manage/_crumbs.html" with current=stage.name %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ stage.name }}</h1>
+        <div class="page-sub">Задачи этапа: каждый снимок, добавленный в этап, — отдельная задача для разметчиков.</div>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'study_list' stage.pk %}" class="btn"><i class="ti ti-eye" aria-hidden="true"></i> Как видят разметчики</a>
+        <a href="{% url 'manage_diagnoses' %}?stage={{ stage.pk }}" class="btn"><i class="ti ti-list-details" aria-hidden="true"></i> Диагнозы</a>
+        <a href="{% url 'manage_stage_edit' stage.pk %}" class="btn"><i class="ti ti-pencil" aria-hidden="true"></i> Настройки</a>
+        <a href="{% url 'manage_stage_add_studies' stage.pk %}" class="btn btn-primary"><i class="ti ti-plus" aria-hidden="true"></i> Добавить снимки</a>
+    </div>
+</div>
+{% include "workspace/manage/_tabs.html" %}
+
+<form method="get" class="toolbar">
+    <input type="search" name="q" value="{{ q }}" class="form-input grow" placeholder="Название снимка" aria-label="Поиск">
+    <select name="status" class="form-input" aria-label="Статус" onchange="this.form.submit()">
+        <option value="">Все статусы</option>
+        {% for code, label in statuses %}<option value="{{ code }}" {% if code == status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn" type="submit"><i class="ti ti-search" aria-hidden="true"></i> Найти</button>
+</form>
+
+<div class="card table-card">
+    <table class="data-table">
+        <thead><tr><th>Снимок</th><th>Статус</th><th class="num">Файлов разметки</th><th></th></tr></thead>
+        <tbody>
+        {% for t in page %}
+            <tr>
+                <td><a class="link-quiet" style="font-weight:500;" href="{% url 'study_detail' stage.pk t.pk %}">{{ t.study.title }}</a>
+                    {% if t.description %}<div class="text-secondary" style="font-size:12px;">{{ t.description|truncatechars:90 }}</div>{% endif %}</td>
+                <td>{% task_badge t.status %}</td>
+                <td class="num">{{ t.files_total }}</td>
+                <td class="actions">
+                    <a class="btn btn-sm" href="{% url 'study_detail' stage.pk t.pk %}">Открыть</a>
+                    <a class="btn btn-sm btn-icon" href="{% url 'manage_task_edit' t.pk %}?next={{ request.get_full_path|urlencode }}" title="Изменить задачу" aria-label="Изменить задачу"><i class="ti ti-pencil" aria-hidden="true"></i></a>
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="4" class="muted" style="text-align:center; padding:24px;">
+                {% if q or status %}Ничего не нашлось.{% else %}В этапе нет задач. <a class="link" href="{% url 'manage_stage_add_studies' stage.pk %}">Добавьте снимки</a>.{% endif %}
+            </td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% include "workspace/_pagination.html" %}
+{% endblock %}

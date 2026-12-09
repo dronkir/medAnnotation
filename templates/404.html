@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Страница не найдена — MedAnnotation{% endblock %}
+{% block content %}
+<div class="empty">
+    <i class="ti ti-map-question" aria-hidden="true"></i>
+    <div class="empty-title">Страница не найдена</div>
+    <div class="empty-desc">Возможно, задачу или снимок удалили, или ссылка устарела.</div>
+    <div class="form-actions" style="justify-content:center;">
+        <a href="{% url 'home' %}" class="btn btn-primary">На главную</a>
+        <a href="{% url 'stage_list' %}" class="btn">Все исследования</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Отчёт ещё не собран</h2>
+<p>На сервере нет файла <code>{{ filename }}</code>. Соберите его скриптом
+<code>pipeline/build_stage2_report.py</code> и положите в директорию
+<code>REPORTS_DATA_DIR</code>.</p>
+{% endblock %}

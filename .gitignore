@@ -1,0 +1,28 @@
+# Секреты и окружение
+.env
+.venv/
+venv/
+
+# База и её бэкапы
+db.sqlite3*
+*.sqlite3
+*.bak_*
+
+# Данные и сгенерированное
+media/
+staticfiles/
+logs/
+исходные_данные/
+final_data/
+reports_data/
+*.xlsx
+*.csv
+annotation_analysis_*.html
+*.rolled_back.json
+stage2_report.json
+
+# Python / IDE
+__pycache__/
+*.pyc
+.pytest_cache/
+.idea/

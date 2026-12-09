@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Снимки — MedAnnotation{% endblock %}
+{% block page_class %}page-wide{% endblock %}
+
+{% block content %}
+{% include "workspace/manage/_crumbs.html" with current="Снимки" %}
+<div class="page-header">
+    <h1 class="page-title">Снимки</h1>
+    <a href="{% url 'manage_study_create' %}" class="btn btn-primary"><i class="ti ti-upload" aria-hidden="true"></i> Загрузить снимок</a>
+</div>
+{% include "workspace/manage/_tabs.html" %}
+
+<form method="get" class="toolbar">
+    <input type="search" name="q" value="{{ q }}" class="form-input grow" placeholder="Название снимка" aria-label="Поиск">
+    <select name="scope" class="form-input" aria-label="Фильтр" onchange="this.form.submit()">
+        <option value="">Все снимки</option>
+        <option value="orphan" {% if scope == 'orphan' %}selected{% endif %}>Не добавлены ни в один этап</option>
+    </select>
+    <button class="btn" type="submit"><i class="ti ti-search" aria-hidden="true"></i> Найти</button>
+</form>
+
+<form method="post" action="{% url 'manage_studies_to_stage' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="card table-card">
+        <table class="data-table">
+            <thead><tr>
+                <th style="width:36px;"><input type="checkbox" class="form-check" id="check-all" aria-label="Отметить все на странице"></th>
+                <th>Снимок</th><th>Исходный файл</th><th>Этапы</th><th></th>
+            </tr></thead>
+            <tbody>
+            {% for s in page %}
+                <tr>
+                    <td><input type="checkbox" class="form-check row-check" name="studies" value="{{ s.pk }}" aria-label="Отметить {{ s.title }}"></td>
+                    <td><a class="link-quiet" style="font-weight:500;" href="{% url 'manage_study_edit' s.pk %}">{{ s.title }}</a></td>
+                    <td>{% if s.source_file %}<span class="tag"><i class="ti ti-check" aria-hidden="true"></i> загружен</span>{% else %}<span class="tag" style="color:var(--badge-rejected-text);">нет файла</span>{% endif %}</td>
+                    <td>
+                        {% for t in s.tasks %}
+                            <a class="tag" href="{% url 'study_detail' t.stage_id t.pk %}" title="{{ t.status|task_status_label }}">{{ t.stage.name }}</a>
+                        {% empty %}<span class="muted">—</span>{% endfor %}
+                    </td>
+                    <td class="actions"><a class="btn btn-sm" href="{% url 'manage_study_edit' s.pk %}">Изменить</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="muted" style="text-align:center; padding:24px;">
+                    {% if q or scope %}Ничего не нашлось.{% else %}Снимков нет. <a class="link" href="{% url 'manage_study_create' %}">Загрузите первый</a>.{% endif %}
+                </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "workspace/_pagination.html" %}
+
+    {% if page.object_list and stages %}
+    <div class="card mt-16">
+        <div class="toolbar" style="margin:0;">
+            <span class="text-sm">Отмечено: <b id="checked-n">0</b>. Добавить в этап:</span>
+            <select name="stage" class="form-input" aria-label="Этап" required>
+                <option value="">Выберите этап</option>
+                {% for st in stages %}<option value="{{ st.pk }}">{{ st.name }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary" id="submit-btn" disabled>Добавить</button>
+        </div>
+    </div>
+    {% endif %}
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const all = document.getElementById('check-all');
+    const rows = Array.from(document.querySelectorAll('.row-check'));
+    const btn = document.getElementById('submit-btn');
+    const n = document.getElementById('checked-n');
+    function update() {
+        const c = rows.filter(r => r.checked).length;
+        if (n) n.textContent = c;
+        if (btn) btn.disabled = c === 0;
+        if (all) { all.checked = c && c === rows.length; all.indeterminate = c > 0 && c < rows.length; }
+    }
+    if (all) all.addEventListener('change', () => { rows.forEach(r => r.checked = all.checked); update(); });
+    rows.forEach(r => r.addEventListener('change', update));
+    update();
+})();
+</script>
+{% endblock %}

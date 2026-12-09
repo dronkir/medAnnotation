@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Диагнозы — MedAnnotation{% endblock %}
+{% block page_class %}page-wide{% endblock %}
+
+{% block content %}
+{% include "workspace/manage/_crumbs.html" with current="Диагнозы" %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Диагнозы</h1>
+        <div class="page-sub">Строки матрицы, которую эксперты заполняют по зубам. У каждого этапа свой набор.</div>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'manage_taggroup_create' %}" class="btn"><i class="ti ti-folder-plus" aria-hidden="true"></i> Новая группа</a>
+        <a href="{% url 'manage_diagnosis_create' %}{% if stage_id %}?stage={{ stage_id }}{% endif %}" class="btn btn-primary"><i class="ti ti-plus" aria-hidden="true"></i> Новый диагноз</a>
+    </div>
+</div>
+{% include "workspace/manage/_tabs.html" %}
+
+<div class="chips">
+    <a class="chip {% if not stage_id %}active{% endif %}" href="?">Все этапы</a>
+    {% for s in stages %}
+    <a class="chip {% if stage_id == s.pk|stringformat:'s' %}active{% endif %}" href="?stage={{ s.pk }}">{{ s.name }}</a>
+    {% endfor %}
+</div>
+
+<div class="card table-card">
+    <table class="data-table">
+        <thead><tr><th>Диагноз</th><th>Группа</th><th>Этап</th><th></th></tr></thead>
+        <tbody>
+        {% for d in diagnoses %}
+            {% ifchanged d.stage_id %}{% if not stage_id %}
+            <tr><td colspan="4" style="background:var(--bg-secondary); font-weight:500; font-size:12px;">{{ d.stage.name }}</td></tr>
+            {% endif %}{% endifchanged %}
+            <tr>
+                <td style="font-weight:500;"><a class="link-quiet" href="{% url 'manage_diagnosis_edit' d.pk %}?next={{ request.get_full_path|urlencode }}">{{ d.diagnosis_text }}</a></td>
+                <td>{{ d.tag_group.name }}</td>
+                <td class="muted">{{ d.stage.name }}</td>
+                <td class="actions"><a class="btn btn-sm" href="{% url 'manage_diagnosis_edit' d.pk %}?next={{ request.get_full_path|urlencode }}">Изменить</a></td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="4" class="muted" style="text-align:center; padding:24px;">Диагнозов нет. <a class="link" href="{% url 'manage_diagnosis_create' %}{% if stage_id %}?stage={{ stage_id }}{% endif %}">Добавьте первый</a> — без них матрица эксперта пустая.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h2 class="section-label" style="margin-top:24px;">Группы диагнозов</h2>
+<div class="card">
+    <div class="chips" style="margin:0;">
+        {% for g in taggroups %}
+        <a class="chip" href="{% url 'manage_taggroup_edit' g.pk %}"><i class="ti ti-pencil" aria-hidden="true"></i> {{ g.name }}</a>
+        {% empty %}
+        <span class="text-sm text-secondary">Групп нет. Создайте группу перед первым диагнозом.</span>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

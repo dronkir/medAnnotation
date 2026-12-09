@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}История — {{ stage_study.study.title }}{% endblock %}
+{% block nav_studies %}active{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'stage_list' %}">Исследования</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <a href="{% url 'study_list' stage_study.stage.id %}">{{ stage_study.stage }}</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <a href="{% url 'study_detail' stage_study.stage.id stage_study.id %}">{{ stage_study.study.title }}</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <span>История</span>
+</div>
+{% include "studies/_study_tabs.html" %}
+
+<div class="page-header">
+    <h1 class="page-title">История изменений</h1>
+</div>
+
+<div class="card" style="padding: 0; overflow: hidden;">
+    {% if history %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="padding-left: 20px;">Время</th>
+                <th>Эксперт</th>
+                <th>Диагноз</th>
+                <th>Зуб</th>
+                <th>Действие</th>
+                <th style="padding-right: 20px;">Значение</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in history %}
+            <tr>
+                <td style="padding-left: 20px; color: var(--text-secondary); font-size: 12px; white-space: nowrap;">
+                    {{ item.created_at|date:"d.m.Y H:i:s" }}
+                </td>
+                <td style="font-weight: 500;">{{ item.expert.get_full_name|default:item.expert.username }}</td>
+                <td style="color: var(--text-secondary);">{{ item.diagnosis.diagnosis_text }}</td>
+                <td>{{ item.tooth_number }}</td>
+                <td>
+                    {% if item.action == "CREATE" %}
+                        <span class="badge badge-progress">Создано</span>
+                    {% elif item.action == "UPDATE" %}
+                        <span class="badge badge-review">Изменено</span>
+                    {% elif item.action == "DELETE" %}
+                        <span class="badge badge-rejected">Удалено</span>
+                    {% endif %}
+                </td>
+                <td style="padding-right: 20px;">
+                    {% if item.is_present %}
+                        <span class="badge badge-done">Да</span>
+                    {% else %}
+                        <span class="badge badge-new">Нет</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">
+        <i class="ti ti-history-off" aria-hidden="true"></i>
+        <div class="empty-title">История пуста</div>
+        <div class="empty-desc">Изменений пока не было</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

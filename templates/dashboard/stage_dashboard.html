@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Дашборд — MedAnnotation{% endblock %}
+
+{% block page_class %}page-wide{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Навигация">
+    <a href="{% url 'home' %}">Главная</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <span>Дашборд</span>
+</nav>
+<div class="page-header">
+    <h1 class="page-title">Дашборд</h1>
+    <div class="page-actions">
+        <a href="{% url 'stage_list' %}" class="btn"><i class="ti ti-folders" aria-hidden="true"></i> Исследования</a>
+        {% if request.user|can_review %}
+        <a href="{% url 'review_queue' %}" class="btn"><i class="ti ti-checklist" aria-hidden="true"></i> Проверка</a>
+        {% endif %}
+    </div>
+</div>
+
+{% for block in data %}
+<div style="margin-bottom: 48px;">
+
+    <div class="section-label"><a class="link-quiet" href="{% url 'study_list' block.stage.id %}">{{ block.stage.name }}</a></div>
+
+    <div class="card" style="padding: 0; overflow-x: auto;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="padding-left: 20px; min-width: 180px;">Исследование</th>
+
+                    {% for u in block.annotators %}
+                    <th style="text-align: center; min-width: 80px;">
+                        {{ u.get_full_name|default:u.username }}
+                    </th>
+                    {% endfor %}
+
+                    {% for u in block.experts %}
+                    <th style="text-align: center; min-width: 80px;">
+                        {{ u.get_full_name|default:u.username }}
+                        <div style="font-size: 10px; color: var(--text-tertiary); font-weight: 400;">эксперт</div>
+                    </th>
+                    {% endfor %}
+
+                    <th style="min-width: 110px;">Статус</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in block.rows %}
+                <tr>
+                    <td style="padding-left: 20px; font-weight: 500;">
+                        <a href="{% url 'study_detail' row.stage_study.stage.id row.stage_study.id %}"
+                           style="color: var(--text); text-decoration: none;">
+                            {{ row.stage_study.study.title }}
+                        </a>
+                    </td>
+
+                    {% for a in row.annotators %}
+                    <td style="text-align: center;">
+                        {% if a.done %}
+                            {% if a.status == "ACCEPTED" %}
+                                <span title="Принят" style="color: var(--badge-done-text);">✔</span>
+                            {% elif a.status == "REJECTED" %}
+                                <span title="Отклонён" style="color: var(--badge-rejected-text);">✘</span>
+                            {% else %}
+                                <span title="Загружен" style="color: var(--badge-progress-text);">●</span>
+                            {% endif %}
+                        {% else %}
+                            <span style="color: var(--text-tertiary);">—</span>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+
+                    {% for e in row.experts %}
+                    <td style="text-align: center;">
+                        {% if e.done %}
+                            <span title="Принято" style="color: var(--badge-done-text);">✔</span>
+                        {% else %}
+                            <span style="color: var(--text-tertiary);">—</span>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+
+                    <td>
+                        {% if row.status == "APPROVED" %}
+                            <span class="badge badge-done">Готово</span>
+                        {% elif row.status == "UNDER_REVIEW" %}
+                            <span class="badge badge-review">На проверке</span>
+                        {% elif row.status == "IN_PROGRESS" %}
+                            <span class="badge badge-progress">В работе</span>
+                        {% else %}
+                            <span class="badge badge-new">Новое</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="100" style="text-align: center; padding: 24px; color: var(--text-tertiary);">
+                        Задач нет
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+{% empty %}
+<div class="empty">
+    <i class="ti ti-layout-dashboard-off" aria-hidden="true"></i>
+    <div class="empty-title">Нет данных</div>
+    <div class="empty-desc">{% if request.user|can_manage %}<a class="link" href="{% url 'manage_stages' %}">Создайте этап и добавьте снимки</a>{% else %}Этапы и задачи заводит администратор проекта{% endif %}</div>
+</div>
+{% endfor %}
+
+{% endblock %}

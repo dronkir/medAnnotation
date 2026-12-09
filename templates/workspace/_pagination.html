@@ -1,0 +1,15 @@
+{# Ожидает page (Page) и query (GET без page). #}
+{% if page.paginator.num_pages > 1 %}
+<div class="pager">
+    <span>{{ page.start_index }}–{{ page.end_index }} из {{ page.paginator.count }}</span>
+    <div class="pager-links">
+        {% if page.has_previous %}
+        <a class="btn btn-sm" href="?{% if query %}{{ query }}&{% endif %}page={{ page.previous_page_number }}"><i class="ti ti-chevron-left" aria-hidden="true"></i> Назад</a>
+        {% endif %}
+        <span class="btn btn-sm" aria-current="page" style="pointer-events:none;">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}
+        <a class="btn btn-sm" href="?{% if query %}{{ query }}&{% endif %}page={{ page.next_page_number }}">Дальше <i class="ti ti-chevron-right" aria-hidden="true"></i></a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}

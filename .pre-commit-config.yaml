@@ -1,0 +1,35 @@
+# Установка:
+#   pip install pre-commit
+#   pre-commit install
+# Разовый прогон по всему репозиторию:
+#   pre-commit run --all-files
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      # Данные и снимки в репозиторий попадать не должны.
+      - id: check-added-large-files
+        args: [--maxkb=2048]
+      # Ловит .env, приватные ключи и прочие секреты, которые
+      # в этом проекте уже однажды уехали в код.
+      - id: detect-private-key
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: [--baseline, .secrets.baseline]
+        exclude: \.lock$|\.ipynb$

@@ -1,0 +1,9 @@
+{% with n=request.resolver_match.url_name %}
+<div class="tab-bar" aria-label="Разделы управления">
+    <a class="tab {% if n == 'manage_index' %}active{% endif %}" href="{% url 'manage_index' %}"><i class="ti ti-layout-grid" aria-hidden="true"></i>Обзор</a>
+    <a class="tab {% if 'manage_user' in n %}active{% endif %}" href="{% url 'manage_users' %}"><i class="ti ti-users" aria-hidden="true"></i>Пользователи</a>
+    <a class="tab {% if 'manage_stage' in n or 'manage_task' in n %}active{% endif %}" href="{% url 'manage_stages' %}"><i class="ti ti-stack-2" aria-hidden="true"></i>Этапы и задачи</a>
+    <a class="tab {% if 'manage_stud' in n %}active{% endif %}" href="{% url 'manage_studies' %}"><i class="ti ti-scan" aria-hidden="true"></i>Снимки</a>
+    <a class="tab {% if 'manage_diagnos' in n or 'manage_taggroup' in n %}active{% endif %}" href="{% url 'manage_diagnoses' %}"><i class="ti ti-list-details" aria-hidden="true"></i>Диагнозы</a>
+</div>
+{% endwith %}

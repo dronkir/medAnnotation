@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Профиль — MedAnnotation{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Навигация">
+    <a href="{% url 'home' %}">Главная</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <span>Профиль</span>
+</nav>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Профиль</h1>
+        <div class="page-sub">Логин {{ request.user.username }}, роль «{{ request.user.get_role_display }}». Роль меняет администратор проекта.</div>
+    </div>
+    <a href="{% url 'password_change' %}" class="btn"><i class="ti ti-key" aria-hidden="true"></i> Сменить пароль</a>
+</div>
+
+<div class="card form-card">
+    <form method="post">
+        {% csrf_token %}
+        {% include "workspace/_form_fields.html" %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

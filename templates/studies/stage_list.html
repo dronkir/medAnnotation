@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Исследования — MedAnnotation{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Навигация">
+    <a href="{% url 'home' %}">Главная</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <span>Исследования</span>
+</nav>
+<div class="page-header">
+    <h1 class="page-title">Исследования</h1>
+    <div class="page-actions">
+        <a href="{% url 'stage_dashboard' %}" class="btn btn-secondary">
+            <i class="ti ti-layout-dashboard" aria-hidden="true"></i> Дашборд
+        </a>
+        {% if request.user|can_manage %}
+        <a href="{% url 'manage_stages' %}" class="btn">
+            <i class="ti ti-settings" aria-hidden="true"></i> Управление этапами
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if stages %}
+<div class="section-label">Этапы</div>
+<div class="stage-grid">
+    {% for stage in stages %}
+    <a href="{% url 'study_list' stage.id %}" class="stage-card">
+        <div class="stage-card-icon">
+            <i class="ti ti-folder-open" aria-hidden="true"></i>
+        </div>
+        <div class="stage-card-name">{{ stage.name }}</div>
+        <div class="stage-card-count">{{ stage.stage_studies.all|length }} задач</div>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+    <i class="ti ti-folder-off" aria-hidden="true"></i>
+    <div class="empty-title">Этапов пока нет</div>
+    {% if request.user|can_manage %}
+    <div class="empty-desc"><a class="link" href="{% url 'manage_stage_create' %}">Создайте первый этап</a> и добавьте в него снимки.</div>
+    {% else %}
+    <div class="empty-desc">Этапы заводит администратор проекта.</div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

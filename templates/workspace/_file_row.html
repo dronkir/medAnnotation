@@ -1,0 +1,11 @@
+{# Строка «мой файл разметки» на главной. Ожидает f (StageStudyFile). #}
+{% load workspace_tags %}
+<div class="file-row">
+    <div class="file-icon"><i class="ti ti-file-3d" aria-hidden="true"></i></div>
+    <div style="flex:1; min-width:0;">
+        <a class="file-name link-quiet" href="{% url 'study_detail' f.stage_study.stage_id f.stage_study_id %}">{{ f.stage_study.study.title }}</a>
+        <div class="file-meta">{{ f.stage_study.stage.name }}, загружен {{ f.uploaded_at|date:"d.m.Y H:i" }}</div>
+        {% if f.review_comment %}<div class="review-comment">{{ f.review_comment|linebreaksbr }}</div>{% endif %}
+    </div>
+    {% file_badge f.status %}
+</div>

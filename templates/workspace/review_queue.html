@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Проверка разметки — MedAnnotation{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Навигация">
+    <a href="{% url 'home' %}">Главная</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <span>Проверка</span>
+</nav>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Проверка разметки</h1>
+        <div class="page-sub">Скачайте файл со страницы задачи, проверьте в 3D Slicer и примите или верните на доработку.</div>
+    </div>
+</div>
+
+<div class="tab-bar" role="tablist">
+    {% for code, label, n in tabs %}
+    <a role="tab" class="tab {% if code == tab %}active{% endif %}"
+       href="?status={{ code }}{% if stage_id %}&stage={{ stage_id }}{% endif %}">{{ label }} <span class="text-secondary">{{ n }}</span></a>
+    {% endfor %}
+</div>
+
+{% if stages|length > 1 %}
+<div class="chips">
+    <a class="chip {% if not stage_id %}active{% endif %}" href="?status={{ tab }}">Все этапы</a>
+    {% for s in stages %}
+    <a class="chip {% if stage_id == s.pk|stringformat:'s' %}active{% endif %}" href="?status={{ tab }}&stage={{ s.pk }}">{{ s.name }}</a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+{% for f in page %}
+    <div class="review-item" id="file-{{ f.pk }}">
+        <div>
+            <div class="review-title">
+                <a class="link-quiet" href="{% url 'study_detail' f.stage_study.stage_id f.stage_study_id %}">{{ f.stage_study.study.title }}</a>
+                {% file_badge f.status %}
+            </div>
+            <div class="review-meta">
+                Разметчик: {{ f.annotator.get_full_name|default:f.annotator.username }}.
+                {{ f.stage_study.stage.name }}, загружен {{ f.uploaded_at|date:"d.m.Y H:i" }}.
+                Задача: {{ f.stage_study.status|task_status_label|lower }}.
+            </div>
+            <div style="margin-top:6px; display:flex; gap:12px; flex-wrap:wrap; font-size:13px;">
+                <a class="link" href="{% url 'study_detail' f.stage_study.stage_id f.stage_study_id %}"><i class="ti ti-download" aria-hidden="true"></i> Задача и файлы</a>
+                <a class="link" href="{% url 'matrix' f.stage_study.stage_id f.stage_study_id %}"><i class="ti ti-chart-grid-dots" aria-hidden="true"></i> Матрица</a>
+            </div>
+            {% if f.review_comment %}<div class="review-comment">{{ f.review_comment|linebreaksbr }}</div>{% endif %}
+        </div>
+
+        <form method="post" action="{% url 'review_file' f.pk %}" class="review-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="text" name="comment" class="form-input" maxlength="2000"
+                   placeholder="Комментарий для разметчика"
+                   aria-label="Комментарий для разметчика" value="">
+            {% if f.status != 'ACCEPTED' %}
+            <button type="submit" name="decision" value="accept" class="btn btn-sm btn-success"><i class="ti ti-check" aria-hidden="true"></i> Принять</button>
+            {% endif %}
+            {% if f.status != 'REJECTED' %}
+            <button type="submit" name="decision" value="reject" class="btn btn-sm btn-danger"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> На доработку</button>
+            {% endif %}
+        </form>
+    </div>
+{% empty %}
+    <div class="empty">
+        <i class="ti ti-mood-check" aria-hidden="true"></i>
+        <div class="empty-title">{% if tab == 'UPLOADED' %}Всё проверено{% else %}Здесь пусто{% endif %}</div>
+        <div class="empty-desc">{% if tab == 'UPLOADED' %}Новые файлы появятся, когда разметчики отправят работу.{% else %}Файлов с таким статусом нет.{% endif %}</div>
+    </div>
+{% endfor %}
+</div>
+{% include "workspace/_pagination.html" %}
+<p class="form-help" style="margin-top:12px;">При отклонении комментарий обязателен: разметчик увидит его на главной странице и в задаче.</p>
+{% endblock %}

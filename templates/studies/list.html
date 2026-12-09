@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}{{ stage.name }} — MedAnnotation{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Навигация">
+    <a href="{% url 'home' %}">Главная</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <a href="{% url 'stage_list' %}">Исследования</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <span>{{ stage.name }}</span>
+</nav>
+
+<div class="page-header">
+    <h1 class="page-title">{{ stage.name }}</h1>
+    <div class="page-actions">
+        {% if request.user|can_review %}
+        <a href="{% url 'review_queue' %}?stage={{ stage.id }}" class="btn"><i class="ti ti-checklist" aria-hidden="true"></i> Проверка</a>
+        {% endif %}
+        {% if request.user|can_manage %}
+        <a href="{% url 'manage_stage_tasks' stage.id %}" class="btn"><i class="ti ti-settings" aria-hidden="true"></i> Управление</a>
+        <a href="{% url 'manage_stage_add_studies' stage.id %}" class="btn btn-primary"><i class="ti ti-plus" aria-hidden="true"></i> Добавить снимки</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if stage_studies %}
+<div class="toolbar">
+    <input type="search" id="task-search" class="form-input grow" placeholder="Найти снимок по названию" aria-label="Поиск по задачам">
+</div>
+<div class="chips" id="status-chips">
+    <button type="button" class="chip active" data-status="">Все <span class="n" data-count=""></span></button>
+    <button type="button" class="chip" data-status="NEW">Новые <span class="n" data-count="NEW"></span></button>
+    <button type="button" class="chip" data-status="IN_PROGRESS">В работе <span class="n" data-count="IN_PROGRESS"></span></button>
+    <button type="button" class="chip" data-status="UNDER_REVIEW">На проверке <span class="n" data-count="UNDER_REVIEW"></span></button>
+    <button type="button" class="chip" data-status="APPROVED">Принятые <span class="n" data-count="APPROVED"></span></button>
+    <button type="button" class="chip" data-status="REJECTED">Отклонённые <span class="n" data-count="REJECTED"></span></button>
+</div>
+
+<div class="study-list" id="task-list">
+    {% for ss in stage_studies %}
+    <a href="{% url 'study_detail' stage.id ss.id %}" class="study-row" data-status="{{ ss.status }}" data-title="{{ ss.study.title|lower }}">
+        <div class="study-row-body">
+            <div class="study-row-title">{{ ss.study.title }}</div>
+            {% if ss.description %}
+            <div class="study-row-desc">{{ ss.description }}</div>
+            {% endif %}
+        </div>
+        {% task_badge ss.status %}
+        <i class="ti ti-chevron-right study-row-arrow" aria-hidden="true"></i>
+    </a>
+    {% endfor %}
+</div>
+<div class="empty" id="no-match" style="display:none;">
+    <i class="ti ti-filter-off" aria-hidden="true"></i>
+    <div class="empty-title">Ничего не нашлось</div>
+    <div class="empty-desc">Сбросьте фильтр или измените запрос.</div>
+</div>
+{% else %}
+<div class="empty">
+    <i class="ti ti-clipboard-off" aria-hidden="true"></i>
+    <div class="empty-title">Задач нет</div>
+    {% if request.user|can_manage %}
+    <div class="empty-desc"><a class="link" href="{% url 'manage_stage_add_studies' stage.id %}">Добавьте снимки</a> — каждый станет задачей этапа.</div>
+    {% else %}
+    <div class="empty-desc">В этом этапе пока нет задач.</div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const rows = Array.from(document.querySelectorAll('#task-list .study-row'));
+    if (!rows.length) return;
+    const chips = Array.from(document.querySelectorAll('#status-chips .chip'));
+    const search = document.getElementById('task-search');
+    const none = document.getElementById('no-match');
+    let status = new URLSearchParams(location.search).get('status') || '';
+
+    document.querySelectorAll('[data-count]').forEach(el => {
+        const s = el.dataset.count;
+        el.textContent = s ? rows.filter(r => r.dataset.status === s).length : rows.length;
+    });
+
+    function apply() {
+        const q = (search.value || '').trim().toLowerCase();
+        let shown = 0;
+        rows.forEach(r => {
+            const ok = (!status || r.dataset.status === status) && (!q || r.dataset.title.includes(q));
+            r.style.display = ok ? '' : 'none';
+            if (ok) shown++;
+        });
+        chips.forEach(c => c.classList.toggle('active', c.dataset.status === status));
+        none.style.display = shown ? 'none' : '';
+        const url = new URL(location.href);
+        status ? url.searchParams.set('status', status) : url.searchParams.delete('status');
+        history.replaceState(null, '', url);
+    }
+    chips.forEach(c => c.addEventListener('click', () => { status = c.dataset.status; apply(); }));
+    search.addEventListener('input', apply);
+    apply();
+})();
+</script>
+{% endblock %}

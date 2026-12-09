@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Матрица — {{ stage_study.study.title }}{% endblock %}
+{% block nav_studies %}active{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'stage_list' %}">Исследования</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <a href="{% url 'study_list' stage_study.stage.id %}">{{ stage_study.stage }}</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <a href="{% url 'study_detail' stage_study.stage.id stage_study.id %}">{{ stage_study.study.title }}</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <span>Матрица</span>
+</div>
+{% include "studies/_study_tabs.html" %}
+
+<div class="page-header">
+    <h1 class="page-title">Моя матрица диагнозов</h1>
+</div>
+
+<div class="card" style="padding:0;">
+{% if matrix %}
+    {% include "studies/_matrix_table.html" with matrix=matrix upper_teeth=upper_teeth lower_teeth=lower_teeth editable=True %}
+{% else %}
+    <div class="empty">
+        <i class="ti ti-table-off"></i>
+        <div class="empty-title">Диагнозов нет</div>
+        <div class="empty-desc">Диагнозы для этапа ещё не заведены — их добавляет администратор проекта в разделе «Управление»</div>
+    </div>
+{% endif %}
+</div>
+
+<div id="save-status" style="display:none;margin-top:12px;" class="alert"></div>
+
+<script>
+const csrftoken = "{{ csrf_token }}";
+const toggleUrl = "{% url 'toggle_mark' stage_study.stage.id stage_study.id %}";
+let statusTimer;
+
+function showStatus(ok) {
+    const el = document.getElementById('save-status');
+    el.className = 'alert ' + (ok ? 'alert-success' : 'alert-danger');
+    el.innerHTML = ok
+        ? '<i class="ti ti-check"></i> Сохранено'
+        : '<i class="ti ti-x"></i> Ошибка сохранения';
+    el.style.display = 'flex';
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => el.style.display = 'none', 2000);
+}
+
+document.querySelectorAll('.mark-cb').forEach(cb => {
+    cb.addEventListener('change', async function () {
+        const prev = !this.checked;
+        this.disabled = true;
+        try {
+            const res = await fetch(toggleUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': csrftoken,
+                },
+                body: new URLSearchParams({
+                    diagnosis_id: this.dataset.dxId,
+                    tooth: this.dataset.tooth,
+                    value: this.checked ? '1' : '0',
+                }),
+            });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error);
+            showStatus(true);
+        } catch (e) {
+            this.checked = prev;
+            showStatus(false);
+        } finally {
+            this.disabled = false;
+        }
+    });
+});
+</script>
+{% endblock %}

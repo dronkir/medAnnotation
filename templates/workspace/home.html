@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Главная — MedAnnotation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{% if request.user.first_name %}{{ request.user.first_name }}, добрый день{% else %}Добрый день{% endif %}</h1>
+        <div class="page-sub">{{ request.user.get_role_display }}</div>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'stage_list' %}" class="btn btn-primary"><i class="ti ti-folders" aria-hidden="true"></i> Исследования</a>
+    </div>
+</div>
+
+{# ── Разметчик ─────────────────────────────────────────────── #}
+{% if request.user|is_annotator %}
+    {% if rework_files %}
+    <div class="card" style="border-color: var(--badge-rejected-text);">
+        <div class="card-title" style="color: var(--badge-rejected-text);"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Нужно исправить ({{ rework_files|length }})</div>
+        <p class="text-sm text-secondary" style="margin-bottom:10px;">Эксперт вернул разметку. Откройте задачу, замените файл и снова отправьте на проверку.</p>
+        {% for f in rework_files %}{% include "workspace/_file_row.html" %}{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="two-col">
+        <div class="card">
+            <div class="card-title"><i class="ti ti-hourglass" aria-hidden="true"></i> На проверке</div>
+            {% for f in waiting_files %}{% include "workspace/_file_row.html" %}{% empty %}
+            <p class="text-sm text-secondary">Нет файлов, ожидающих проверки.</p>
+            {% endfor %}
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="ti ti-circle-check" aria-hidden="true"></i> Принято{% if accepted_total %}: {{ accepted_total }}{% endif %}</div>
+            {% for f in accepted_files %}{% include "workspace/_file_row.html" %}{% empty %}
+            <p class="text-sm text-secondary">Принятых работ пока нет.</p>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+
+{# ── Эксперт ───────────────────────────────────────────────── #}
+{% if request.user|can_review %}
+    <div class="card mt-16">
+        <div class="card-title" style="justify-content:space-between;">
+            <span style="display:flex;gap:6px;align-items:center;"><i class="ti ti-checklist" aria-hidden="true"></i> Ждут проверки: {{ queue_total }}</span>
+            {% if queue_total %}<a href="{% url 'review_queue' %}" class="btn btn-sm btn-primary">Проверять</a>{% endif %}
+        </div>
+        {% for f in queue_preview %}
+        <div class="file-row">
+            <div class="file-icon"><i class="ti ti-file-3d" aria-hidden="true"></i></div>
+            <div style="flex:1; min-width:0;">
+                <a class="file-name link-quiet" href="{% url 'study_detail' f.stage_study.stage_id f.stage_study_id %}">{{ f.stage_study.study.title }}</a>
+                <div class="file-meta">{{ f.annotator.get_full_name|default:f.annotator.username }}, {{ f.stage_study.stage.name }}, {{ f.uploaded_at|date:"d.m H:i" }}</div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-sm text-secondary">Очередь пуста — все загруженные файлы проверены.</p>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{# ── Администратор проекта ─────────────────────────────────── #}
+{% if request.user|can_manage %}
+    <div class="stats mt-16">
+        <a class="stat" href="{% url 'manage_users' %}"><div class="stat-value">{{ users_total }}</div><div class="stat-label">активных пользователей</div></a>
+        <a class="stat" href="{% url 'manage_studies' %}"><div class="stat-value">{{ studies_total }}</div><div class="stat-label">снимков</div></a>
+        <a class="stat" href="{% url 'manage_stages' %}"><div class="stat-value">{{ tasks_total }}</div><div class="stat-label">задач во всех этапах</div></a>
+        {% if orphan_studies %}
+        <a class="stat attention" href="{% url 'manage_studies' %}?scope=orphan"><div class="stat-value">{{ orphan_studies }}</div><div class="stat-label">снимков не добавлены ни в один этап</div></a>
+        {% endif %}
+    </div>
+{% endif %}
+
+<h2 class="section-label" style="margin-top:28px;">Этапы</h2>
+{% include "workspace/_stage_progress.html" with manage_links=request.user|can_manage %}
+{% if request.user|is_annotator %}
+<p class="form-help" style="margin-top:10px;">Чтобы взять новую задачу, откройте этап и выберите снимок со статусом «Новое».</p>
+{% endif %}
+{% endblock %}

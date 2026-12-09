@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Нет доступа — MedAnnotation{% endblock %}
+{% block content %}
+<div class="empty">
+    <i class="ti ti-lock" aria-hidden="true"></i>
+    <div class="empty-title">Нет доступа</div>
+    <div class="empty-desc">
+        {% if exception %}{{ exception }}{% else %}Эта страница недоступна для вашей роли.{% endif %}
+        <br>Если доступ нужен для работы, напишите администратору проекта.
+    </div>
+    <div class="form-actions" style="justify-content:center;">
+        {% if request.user.is_authenticated %}
+        <a href="{% url 'home' %}" class="btn btn-primary">На главную</a>
+        {% else %}
+        <a href="{% url 'login' %}" class="btn btn-primary">Войти</a>
+        {% endif %}
+        <a href="javascript:history.back()" class="btn">Назад</a>
+    </div>
+</div>
+{% endblock %}

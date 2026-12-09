@@ -1,0 +1,53 @@
+<table class="data-table">
+    <thead>
+        <tr>
+            <th rowspan="2" style="min-width:180px;padding-left:20px;">Диагноз</th>
+            <th rowspan="2" style="width:40px;">Челюсть</th>
+            {% for t in upper_teeth %}
+                <th style="padding:10px 4px;text-align:center;font-size:10px;">{{ t }}</th>
+            {% endfor %}
+        </tr>
+        <tr>
+            {% for t in lower_teeth %}
+                <th style="padding:10px 4px;text-align:center;font-size:10px;">{{ t }}</th>
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+    {% for row in matrix %}
+        <tr>
+            <td rowspan="2" style="font-weight:500;padding-left:20px;vertical-align:middle;">
+                {{ row.diagnosis.diagnosis_text }}
+            </td>
+            <td style="font-weight:600;text-align:center;">↑</td>
+            {% for t in upper_teeth %}
+                <td style="text-align:center;padding:8px 4px;">
+                    <input
+                        type="checkbox"
+                        {% if editable %}class="mark-cb"{% endif %}
+                        data-dx-id="{{ row.diagnosis.id }}"
+                        data-tooth="{{ t }}"
+                        {% if t in row.checked %}checked{% endif %}
+                        {% if not editable %}disabled{% endif %}
+                        style="width:15px;height:15px;{% if editable %}cursor:pointer;{% endif %}accent-color:var(--text);">
+                </td>
+            {% endfor %}
+        </tr>
+        <tr>
+            <td style="font-weight:600;text-align:center;">↓</td>
+            {% for t in lower_teeth %}
+                <td style="text-align:center;padding:8px 4px;">
+                    <input
+                        type="checkbox"
+                        {% if editable %}class="mark-cb"{% endif %}
+                        data-dx-id="{{ row.diagnosis.id }}"
+                        data-tooth="{{ t }}"
+                        {% if t in row.checked %}checked{% endif %}
+                        {% if not editable %}disabled{% endif %}
+                        style="width:15px;height:15px;{% if editable %}cursor:pointer;{% endif %}accent-color:var(--text);">
+                </td>
+            {% endfor %}
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

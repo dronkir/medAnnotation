@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}{{ stage_study.study.title }} — MedAnnotation{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Навигация">
+    <a href="{% url 'home' %}">Главная</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <a href="{% url 'stage_list' %}">Исследования</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <a href="{% url 'study_list' stage_study.stage.id %}">{{ stage_study.stage }}</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <span>{{ stage_study.study.title }}</span>
+</nav>
+{% include "studies/_study_tabs.html" %}
+
+<div class="page-header">
+    <h1 class="page-title">{{ stage_study.study.title }}</h1>
+    {% task_badge stage_study.status %}
+</div>
+
+{% if stage_study.description %}
+<div class="card" style="margin-bottom:16px;">
+    <div class="card-title"><i class="ti ti-notes" aria-hidden="true"></i> Описание</div>
+    <p class="text-sm" style="color: var(--text-secondary); line-height: 1.7;">{{ stage_study.description }}</p>
+</div>
+{% endif %}
+
+<div class="two-col">
+
+    <div class="card">
+        <div class="card-title"><i class="ti ti-file-download" aria-hidden="true"></i> Исходный снимок</div>
+        {% if stage_study.study.source_file %}
+        <div class="file-row">
+            <div class="file-icon"><i class="ti ti-file-zip" aria-hidden="true"></i></div>
+            <div style="flex:1; min-width:0;">
+                <div class="file-name">{{ stage_study.study.source_file.name|slice:"15:" }}</div>
+                <div class="file-meta">Откройте в 3D Slicer и разметьте</div>
+            </div>
+            <a href="{% url 'download_source' stage_study.study.id %}" class="btn" title="Скачать снимок" aria-label="Скачать снимок">
+                <i class="ti ti-download" aria-hidden="true"></i>
+            </a>
+        </div>
+        {% else %}
+        <div class="empty" style="padding: 24px 0;">
+            <i class="ti ti-file-off" aria-hidden="true" style="font-size:24px; margin-bottom:6px;"></i>
+            <div class="empty-desc">
+                Снимок не загружен.
+                {% if request.user|can_manage %}<a class="link" href="{% url 'manage_study_edit' stage_study.study.id %}">Загрузить</a>{% else %}Напишите администратору проекта.{% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-title"><i class="ti ti-chart-grid-dots" aria-hidden="true"></i> Матрица диагнозов</div>
+        <p class="text-sm text-secondary" style="margin-bottom: 14px;">Отметки диагнозов по каждому зубу</p>
+        <div class="page-actions">
+            <a href="{% url 'matrix' stage_study.stage.id stage_study.id %}" class="btn">
+                <i class="ti ti-chart-grid-dots" aria-hidden="true"></i> Открыть матрицу
+            </a>
+            <a href="{% url 'matrix_final' stage_study.stage.id stage_study.id %}" class="btn">
+                <i class="ti ti-checks" aria-hidden="true"></i> Итоговая
+            </a>
+        </div>
+    </div>
+
+</div>
+
+{# ── Разметчик: свой файл ─────────────────────────────────────── #}
+{% if user.role == "ANNOTATOR" or user.role == "ADMIN" %}
+<div class="card mt-16" id="my-file">
+    <div class="card-title"><i class="ti ti-upload" aria-hidden="true"></i> Мой файл разметки</div>
+
+    {% if my_file.status == "REJECTED" %}
+    <div class="alert alert-danger">
+        <i class="ti ti-arrow-back-up" aria-hidden="true"></i>
+        <div>
+            <b>Эксперт вернул разметку на доработку.</b>
+            {% if my_file.review_comment %}<div style="margin-top:4px;">{{ my_file.review_comment|linebreaksbr }}</div>{% endif %}
+            <div style="margin-top:4px;">Исправьте, загрузите новый файл и снова отправьте на проверку.</div>
+        </div>
+    </div>
+    {% elif stage_study.status == "UNDER_REVIEW" and my_file %}
+    <div class="alert alert-warning">
+        <i class="ti ti-hourglass" aria-hidden="true"></i>
+        <span>Отправлено на проверку. Результат появится здесь и на главной странице.</span>
+    </div>
+    {% elif my_file.status == "ACCEPTED" %}
+    <div class="alert alert-success">
+        <i class="ti ti-circle-check" aria-hidden="true"></i>
+        <span>Разметка принята{% if my_file.review_comment %}: {{ my_file.review_comment }}{% else %}.{% endif %}</span>
+    </div>
+    {% endif %}
+
+    {% if my_file %}
+    <div class="file-row" style="margin-bottom: 16px;">
+        <div class="file-icon"><i class="ti ti-file-3d" aria-hidden="true"></i></div>
+        <div style="flex:1; min-width:0;">
+            <div class="file-name">{{ my_file.file.name|slice:"15:" }}</div>
+            <div class="file-meta">Загружен {{ my_file.uploaded_at|date:"d.m.Y H:i" }}</div>
+        </div>
+        {% file_badge my_file.status %}
+        <a href="{% url 'download_file' my_file.id %}" class="btn" title="Скачать" aria-label="Скачать мой файл"><i class="ti ti-download" aria-hidden="true"></i></a>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'upload_file' stage_study.stage.id stage_study.id %}" enctype="multipart/form-data" id="upload-form">
+        {% csrf_token %}
+        <input id="file-input" type="file" name="file" accept=".nrrd" style="display:none;">
+        <button type="button" class="upload-zone" id="upload-zone" style="background:none; font:inherit;">
+            <i class="ti ti-cloud-upload" aria-hidden="true"></i>
+            <span id="upload-label">{% if my_file %}Заменить файл{% else %}Загрузить файл разметки{% endif %}</span>
+            <span style="font-size: 12px; color: var(--text-tertiary);">только .seg.nrrd из 3D Slicer</span>
+        </button>
+    </form>
+
+    {% if my_file and stage_study.status == "IN_PROGRESS" %}
+    <div class="divider"></div>
+    <form method="post" action="{% url 'finish_annotation' stage_study.stage.id stage_study.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">
+            <i class="ti ti-send" aria-hidden="true"></i> Отправить на проверку
+        </button>
+        <span class="form-help" style="margin-left:8px;">После отправки файл увидит эксперт.</span>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
+
+{# ── Проверяющие: файлы всех разметчиков с решением на месте ──── #}
+{% if request.user|can_review %}
+<div class="card mt-16" id="annotator-files">
+    <div class="card-title" style="justify-content:space-between;">
+        <span style="display:flex; gap:6px; align-items:center;"><i class="ti ti-users" aria-hidden="true"></i> Файлы разметчиков</span>
+        <a class="btn btn-sm" href="{% url 'review_queue' %}?stage={{ stage_study.stage.id }}">Очередь этапа</a>
+    </div>
+    {% for f in stage_study.files.all %}
+    <div class="review-item">
+        <div style="min-width:0;">
+            <div class="review-title">
+                {{ f.annotator.get_full_name|default:f.annotator.username }}
+                {% file_badge f.status %}
+            </div>
+            <div class="review-meta">{{ f.file.name|slice:"15:" }}, загружен {{ f.uploaded_at|date:"d.m.Y H:i" }}</div>
+            <div style="margin-top:6px; font-size:13px;">
+                <a class="link" href="{% url 'download_file' f.id %}"><i class="ti ti-download" aria-hidden="true"></i> Скачать</a>
+            </div>
+            {% if f.review_comment %}<div class="review-comment">{{ f.review_comment|linebreaksbr }}</div>{% endif %}
+        </div>
+        <form method="post" action="{% url 'review_file' f.pk %}" class="review-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}#annotator-files">
+            <input type="text" name="comment" class="form-input" maxlength="2000"
+                   placeholder="Комментарий для разметчика" aria-label="Комментарий для разметчика">
+            {% if f.status != "ACCEPTED" %}
+            <button type="submit" name="decision" value="accept" class="btn btn-sm btn-success"><i class="ti ti-check" aria-hidden="true"></i> Принять</button>
+            {% endif %}
+            {% if f.status != "REJECTED" %}
+            <button type="submit" name="decision" value="reject" class="btn btn-sm btn-danger"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> На доработку</button>
+            {% endif %}
+        </form>
+    </div>
+    {% empty %}
+    <div class="empty" style="padding: 20px 0;">
+        <i class="ti ti-inbox-off" aria-hidden="true" style="font-size:24px; margin-bottom:6px;"></i>
+        <div class="empty-desc">Разметчики ещё не загрузили файлы</div>
+    </div>
+    {% endfor %}
+    {% if stage_study.files.all %}
+    <p class="form-help" style="margin-top:12px;">При отклонении комментарий обязателен: разметчик увидит его в задаче и на главной.</p>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const input = document.getElementById('file-input');
+    const zone = document.getElementById('upload-zone');
+    if (!input || !zone) return;
+    zone.addEventListener('click', () => input.click());
+    input.addEventListener('change', function () {
+        if (!this.files.length) return;
+        const name = this.files[0].name;
+        if (!name.toLowerCase().endsWith('.seg.nrrd')) {
+            alert('Нужен файл .seg.nrrd из 3D Slicer, а выбран «' + name + '».');
+            this.value = '';
+            return;
+        }
+        zone.disabled = true;
+        document.getElementById('upload-label').textContent =
+            'Загружается «' + name + '» — не закрывайте страницу';
+        document.getElementById('upload-form').submit();
+    });
+})();
+</script>
+{% endblock %}
