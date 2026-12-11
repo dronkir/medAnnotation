@@ -35,12 +35,12 @@ from __future__ import annotations
 import csv
 import io
 import re
-import shutil
+import time
 import unicodedata
 import zipfile
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from typing import IO, Iterable
+from typing import IO, Iterable, Iterator
 
 from django.conf import settings
 from django.db.models import QuerySet
@@ -74,10 +74,10 @@ LAYOUT_CHOICES = (
     (LAYOUT_PIPELINE, 'Под пайплайн: nrrd/<разметчик>/<пациент>/ и dicom/<пациент>/'),
 )
 
-# Потолок на размер выгрузки. Архив собирается во временный файл,
-# поэтому без ограничения одна кнопка может забить диск сервера.
-# Переопределяется настройкой EXPORT_MAX_TOTAL_BYTES.
-DEFAULT_MAX_EXPORT_BYTES = 20 * 1024 ** 3
+# Лимита на размер выгрузки нет: архив не собирается на диске сервера,
+# а отдаётся потоком прямо в ответ (см. `iter_zip`). Сервер держит
+# в памяти только текущий кусок файла, поэтому размер выгрузки ограничен
+# лишь местом на диске у того, кто скачивает.
 
 
 class SkipReason:
@@ -489,6 +489,80 @@ def _skipped_csv(plan: ExportPlan) -> bytes:
     return buffer.getvalue().encode('utf-8-sig')
 
 
+class _ChunkSink:
+    """Файловый объект «только на запись», копящий байты до выдачи наружу.
+
+    `zipfile` пишет в него, а генератор `iter_zip` забирает накопленное
+    после каждого куска. Метода `seek` нет намеренно: `zipfile` видит
+    поток без перемотки и пишет размеры и CRC в дескриптор данных после
+    файла, а не возвращается к заголовку. Так архив можно отдавать
+    клиенту по мере сборки, не храня его целиком ни на диске, ни в памяти.
+    """
+
+    def __init__(self) -> None:
+        self._chunks: list[bytes] = []
+
+    def write(self, data) -> int:
+        if data:
+            self._chunks.append(bytes(data))
+        return len(data)
+
+    def flush(self) -> None:
+        pass
+
+    def drain(self) -> Iterator[bytes]:
+        """Отдаёт накопленное и очищает буфер."""
+        chunks, self._chunks = self._chunks, []
+        yield from chunks
+
+
+def iter_zip(
+        plan: ExportPlan,
+        *,
+        layout: str = LAYOUT_PAIRED,
+        with_manifest: bool = False,
+        with_images: bool = True) -> Iterator[bytes]:
+    """Собирает архив выгрузки и отдаёт его кусками по мере сборки.
+
+    Файлы кладутся без сжатия: `.seg.nrrd` и `.nii.gz` уже сжаты, а на
+    гигабайтах снимков deflate только жжёт процессор. Временного файла
+    нет, поэтому размер выгрузки не упирается в свободное место на сервере.
+
+    Аргументы:
+        plan: План выгрузки.
+        layout: Раскладка директорий внутри архива.
+        with_manifest: Класть ли в архив manifest.csv и skipped.csv.
+        with_images: Класть ли в архив снимки. Без них уходит только
+            разметка, а пути к снимкам остаются в manifest.csv.
+
+    Возвращает:
+        Итератор кусков ZIP-архива; их конкатенация — готовый архив.
+    """
+    assign_arcnames(plan, layout)
+    written_images: set[str] = set()
+    sink = _ChunkSink()
+
+    with zipfile.ZipFile(sink, 'w', zipfile.ZIP_STORED, allowZip64=True) as archive:
+        for item in plan.items:
+            yield from _stream_into_archive(
+                archive, sink, item.annotation_file, item.annotation_arcname,
+                item.annotation_size)
+            if not with_images or item.image_arcname in written_images:
+                continue
+            written_images.add(item.image_arcname)
+            yield from _stream_into_archive(
+                archive, sink, item.image_file, item.image_arcname, item.image_size)
+
+        if with_manifest:
+            archive.writestr('manifest.csv', _manifest_csv(plan))
+            if plan.skipped:
+                archive.writestr('skipped.csv', _skipped_csv(plan))
+            yield from sink.drain()
+
+    # Центральный каталог дописывается при закрытии архива.
+    yield from sink.drain()
+
+
 def write_zip(
         plan: ExportPlan,
         target: IO[bytes],
@@ -498,44 +572,35 @@ def write_zip(
         with_images: bool = True) -> None:
     """Пишет архив выгрузки в открытый бинарный файловый объект.
 
-    Файлы кладутся без сжатия: `.seg.nrrd` и `.nii.gz` уже сжаты, а на
-    гигабайтах снимков deflate только жжёт процессор.
-
-    Аргументы:
-        plan: План выгрузки.
-        target: Куда писать (временный файл, буфер, HTTP-поток).
-        layout: Раскладка директорий внутри архива.
-        with_manifest: Класть ли в архив manifest.csv и skipped.csv.
-        with_images: Класть ли в архив снимки. Без них уходит только
-            разметка, а пути к снимкам остаются в manifest.csv.
+    Обёртка над `iter_zip` для management-команд и тестов: тот же архив,
+    байт в байт, что уходит пользователю со страницы выгрузки.
     """
-    assign_arcnames(plan, layout)
-    written_images: set[str] = set()
-
-    with zipfile.ZipFile(target, 'w', zipfile.ZIP_STORED, allowZip64=True) as archive:
-        for item in plan.items:
-            _copy_into_archive(archive, item.annotation_file, item.annotation_arcname)
-            if not with_images or item.image_arcname in written_images:
-                continue
-            written_images.add(item.image_arcname)
-            _copy_into_archive(archive, item.image_file, item.image_arcname)
-
-        if with_manifest:
-            archive.writestr('manifest.csv', _manifest_csv(plan))
-            if plan.skipped:
-                archive.writestr('skipped.csv', _skipped_csv(plan))
+    for chunk in iter_zip(
+            plan, layout=layout, with_manifest=with_manifest, with_images=with_images):
+        target.write(chunk)
 
 
-def _copy_into_archive(archive: zipfile.ZipFile, fieldfile, arcname: str) -> None:
-    """Перекладывает файл из хранилища в архив потоком, без чтения целиком."""
-    with fieldfile.storage.open(fieldfile.name, 'rb') as source:
-        with archive.open(arcname, 'w') as destination:
-            shutil.copyfileobj(source, destination, COPY_BUFFER_SIZE)
+def _stream_into_archive(
+        archive: zipfile.ZipFile,
+        sink: _ChunkSink,
+        fieldfile,
+        arcname: str,
+        size: int) -> Iterator[bytes]:
+    """Перекладывает файл из хранилища в архив, отдавая куски по ходу.
 
-
-def max_export_bytes() -> int:
-    """Потолок размера выгрузки из настроек проекта."""
-    return getattr(settings, 'EXPORT_MAX_TOTAL_BYTES', DEFAULT_MAX_EXPORT_BYTES)
+    Размер файла известен заранее из плана; по нему `zipfile` решает,
+    нужен ли формат ZIP64. Без этого файл больше 4 ГБ упал бы на записи:
+    в потоке без перемотки заголовок не переписать задним числом.
+    """
+    info = zipfile.ZipInfo(arcname, date_time=time.localtime()[:6])
+    info.compress_type = zipfile.ZIP_STORED
+    info.file_size = size
+    with (fieldfile.storage.open(fieldfile.name, 'rb') as source,
+          archive.open(info, 'w') as destination):
+        while chunk := source.read(COPY_BUFFER_SIZE):
+            destination.write(chunk)
+            yield from sink.drain()
+    yield from sink.drain()
 
 
 def archive_filename(filters: ExportFilters) -> str:

@@ -10,15 +10,15 @@
 
 from __future__ import annotations
 
-import tempfile
 from datetime import timedelta
 
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse
+from django.http import StreamingHttpResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST
 
 from users.models import User
@@ -158,7 +158,6 @@ def _page_context(form: ExportFilterForm, plan=None, *, error: str = '') -> dict
         'plan': plan,
         'error': error,
         'preview_limit': PREVIEW_LIMIT,
-        'max_size_human': exports.humanize_bytes(exports.max_export_bytes()),
     }
     if plan is not None:
         if form.is_bound and form.is_valid():
@@ -170,7 +169,6 @@ def _page_context(form: ExportFilterForm, plan=None, *, error: str = '') -> dict
             'items': plan.items[:PREVIEW_LIMIT],
             'skipped': plan.skipped[:PREVIEW_LIMIT],
             'archive_size_human': exports.humanize_bytes(archive_bytes),
-            'too_big': archive_bytes > exports.max_export_bytes(),
         })
     return context
 
@@ -216,31 +214,20 @@ def export_download(request):
             form, plan,
             error='По этим фильтрам нет ни одной полной пары «разметка + снимок».'))
 
-    archive_bytes = plan.archive_bytes(
-        form.selected_layout, with_images=form.wants_images)
-    if archive_bytes > exports.max_export_bytes():
-        return render(request, 'studies/export.html', _page_context(
-            form, plan,
-            error=(
-                f'Выгрузка весит {exports.humanize_bytes(archive_bytes)} — '
-                f'больше лимита {exports.humanize_bytes(exports.max_export_bytes())}. '
-                f'Сузьте период или выберите одного разметчика.')))
-
-    # Пишем во временный файл: он удаляется сам, как только Django
-    # закроет ответ, и не занимает память на гигабайтных снимках.
-    archive = tempfile.TemporaryFile()
-    exports.write_zip(
-        plan, archive,
-        layout=form.selected_layout,
-        with_manifest=form.wants_manifest,
-        with_images=form.wants_images)
-    size = archive.tell()
-    archive.seek(0)
-
-    response = FileResponse(
-        archive,
-        as_attachment=True,
-        filename=exports.archive_filename(filters),
+    # Архив не собирается заранее, а уходит клиенту по мере сборки:
+    # ни временного файла на диске сервера, ни лимита на размер.
+    # Content-Length не ставим — точный размер ZIP заранее неизвестен,
+    # браузер покажет скачанный объём без процента.
+    response = StreamingHttpResponse(
+        exports.iter_zip(
+            plan,
+            layout=form.selected_layout,
+            with_manifest=form.wants_manifest,
+            with_images=form.wants_images),
         content_type='application/zip')
-    response['Content-Length'] = size
+    response['Content-Disposition'] = content_disposition_header(
+        True, exports.archive_filename(filters))
+    # Просим nginx не копить ответ в своих временных файлах, а сразу
+    # передавать клиенту: иначе на десятках гигабайт забьётся уже его диск.
+    response['X-Accel-Buffering'] = 'no'
     return response

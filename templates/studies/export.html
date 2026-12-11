@@ -101,16 +101,8 @@
         <div>
             <div class="section-label">Размер архива</div>
             <div style="font-size: 22px; font-weight: 500;">{{ archive_size_human }}</div>
-            <div class="text-sm text-secondary">лимит {{ max_size_human }}</div>
         </div>
     </div>
-
-    {% if too_big %}
-    <div class="alert alert-warning mt-16">
-        <i class="ti ti-alert-triangle" aria-hidden="true"></i>
-        <div>Выгрузка больше лимита. Сузьте период или выберите одного разметчика.</div>
-    </div>
-    {% endif %}
 
     <div class="divider"></div>
 
@@ -128,12 +120,12 @@
         {% if form.annotations_only.value %}<input type="hidden" name="annotations_only" value="on">{% endif %}
         <input type="hidden" name="layout" value="{{ form.layout.value|default_if_none:'paired' }}">
 
-        <button type="submit" class="btn btn-primary" {% if not plan.pairs_count or too_big %}disabled{% endif %}>
+        <button type="submit" class="btn btn-primary" {% if not plan.pairs_count %}disabled{% endif %}>
             <i class="ti ti-download" aria-hidden="true"></i>
             Скачать ZIP
         </button>
         <span class="text-sm text-secondary" style="margin-left: 10px;">
-            сборка архива занимает время — не закрывайте вкладку
+            архив собирается по ходу скачивания — не закрывайте вкладку до конца загрузки
         </span>
     </form>
 </div>
