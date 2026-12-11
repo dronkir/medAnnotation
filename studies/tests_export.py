@@ -13,6 +13,7 @@ import tempfile
 import zipfile
 from datetime import date, datetime, timedelta
 from io import BytesIO
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -314,6 +315,44 @@ class ExportViewTests(ExportTestCase):
         payload = b''.join(response.streaming_content)
         with zipfile.ZipFile(BytesIO(payload)) as archive:
             self.assertIn('vladimir/петров_пётр/Segmentation.seg.nrrd', archive.namelist())
+
+    @override_settings(EXPORT_MAX_TOTAL_BYTES=1)
+    def test_download_has_no_size_limit(self):
+        """Лимита на размер нет: старая настройка больше ни на что не влияет."""
+        self.make_pair('Петров Пётр', uploaded_on=date(2026, 3, 10))
+        self.client.force_login(self.expert)
+
+        response = self.client.post(reverse('export_download'), {
+            'date_from': '2026-03-01',
+            'date_to': '2026-03-31',
+            'seg_nrrd_only': 'on',
+            'layout': exports.LAYOUT_PAIRED})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.streaming)
+        self.assertNotIn('Content-Length', response)
+        self.assertEqual(response['X-Accel-Buffering'], 'no')
+        self.assertIn('attachment; filename="annotations_20260301-20260331_',
+                      response['Content-Disposition'])
+        payload = b''.join(response.streaming_content)
+        with zipfile.ZipFile(BytesIO(payload)) as archive:
+            self.assertIsNone(archive.testzip())
+            self.assertEqual(
+                archive.read('vladimir/петров_пётр/image.nii.gz'), b'image-bytes')
+
+    def test_preview_does_not_block_big_export(self):
+        """Кнопка скачивания не блокируется, сколько бы ни весил архив."""
+        self.make_pair('Петров Пётр', uploaded_on=date(2026, 3, 10))
+        self.client.force_login(self.expert)
+
+        with mock.patch.object(exports.ExportPlan, 'archive_bytes', return_value=500 * 1024 ** 3):
+            response = self.client.get(reverse('export_page'), {
+                'date_from': '2026-03-01', 'date_to': '2026-03-31'})
+        html = response.content.decode()
+
+        self.assertIn('500.0 ГБ', html)
+        self.assertNotIn('лимит', html)
+        self.assertNotRegex(html, r'<button type="submit" class="btn btn-primary"\s+disabled')
 
     def test_download_annotations_only(self):
         self.make_pair('Петров Пётр', uploaded_on=date(2026, 3, 10))
