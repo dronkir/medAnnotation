@@ -597,6 +597,7 @@
 
     {% if request.user.is_authenticated %}
     {% url 'stage2_report' as report_url %}
+    {% url 'consistency_report' as consistency_url %}
     {% url 'export_page' as export_url %}
     {% review_queue_size request.user as queue_size %}
     <div class="nav-links">
@@ -619,6 +620,11 @@
             {% if report_url %}
             <a href="{{ report_url }}" class="nav-link {% nav_active 'reports' %}">
                 <i class="ti ti-report-analytics" aria-hidden="true"></i><span>Отчёт<span class="label-long">: этап 2</span></span>
+            </a>
+            {% endif %}
+            {% if consistency_url %}
+            <a href="{{ consistency_url }}" class="nav-link {% nav_active 'consistency' %}">
+                <i class="ti ti-users-group" aria-hidden="true"></i><span>Согласованность</span>
             </a>
             {% endif %}
             {% if export_url %}

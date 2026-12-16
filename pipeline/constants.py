@@ -155,6 +155,9 @@ REQUIRED_PATHS = {
     '3_analyze_annotations': [
         'SEG3D_PARENT_DIRPATH',
         'REPORTS_DIRPATH'],
+    '4_analyze_consistency': [
+        'SEG3D_PARENT_DIRPATH',
+        'REPORTS_DIRPATH'],
 }
 
 
