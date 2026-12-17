@@ -37,6 +37,7 @@ SECTIONS = {
     },
     'review': {'review_queue'},
     'dashboard': {'stage_dashboard'},
+    'consistency': {'consistency_report'},
 }
 SECTION_PREFIXES = {
     'manage': 'manage_',
@@ -90,7 +91,7 @@ def nav_active(context, section):
     if section in SECTION_PREFIXES:
         return 'active' if name.startswith(SECTION_PREFIXES[section]) else ''
     if section == 'reports':
-        return 'active' if 'report' in name else ''
+        return 'active' if 'report' in name and name not in SECTIONS['consistency'] else ''
     return 'active' if name in SECTIONS.get(section, ()) else ''
 
 

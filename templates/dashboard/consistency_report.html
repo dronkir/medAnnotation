@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Согласованность разметчиков — MedAnnotation{% endblock %}
+
+{% block page_class %}page-wide{% endblock %}
+
+{% block content %}
+<style>
+    .iou-low { color: var(--badge-rejected-text); font-weight: 600; }
+    .seg-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg-item { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--badge-new-bg); white-space: nowrap; }
+    .seg-item.low { background: var(--badge-rejected-bg); color: var(--badge-rejected-text); }
+    .seg-item .miss { opacity: .8; }
+</style>
+
+<nav class="breadcrumb" aria-label="Навигация">
+    <a href="{% url 'home' %}">Главная</a>
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    <span>Согласованность разметчиков</span>
+</nav>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Согласованность разметчиков</h1>
+        <div class="page-sub">
+            IoU между вариантами разметки одного снимка. Общий IoU — объём, отмеченный всеми разметчиками,
+            делённый на объём, отмеченный хотя бы одним. Данные от {{ built_at|date:"d.m.Y H:i" }}.
+        </div>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="stat"><div class="stat-value">{{ patients_total }}</div><div class="stat-label">снимков с 2+ разметчиками</div></div>
+    <a class="stat {% if low_total %}attention{% endif %}" href="?low=1">
+        <div class="stat-value">{{ low_total }}</div>
+        <div class="stat-label">с сегментами ниже {{ warn_iou_pct }}%</div>
+    </a>
+    <div class="stat"><div class="stat-value">{{ report.skipped|length }}</div><div class="stat-label">пропущено масок и снимков</div></div>
+</div>
+
+<div class="two-col">
+    <div>
+        <div class="section-label">По сегментам</div>
+        <div class="card table-card">
+            <table class="data-table">
+                <thead><tr><th>Сегмент</th><th class="num">Снимков</th><th class="num">Средний IoU</th><th class="num">Мин. IoU</th><th class="num">Ниже порога</th><th class="num">Не у всех</th></tr></thead>
+                <tbody>
+                {% for s in report.segments %}
+                <tr>
+                    <td>{{ s.seg }}</td>
+                    <td class="num">{{ s.patients }}</td>
+                    <td class="num">{{ s.mean_iou_pct|default_if_none:"—" }}%</td>
+                    <td class="num {% if s.low_count %}iou-low{% endif %}">{{ s.min_iou_pct|default_if_none:"—" }}%</td>
+                    <td class="num">{{ s.low_count }}</td>
+                    <td class="num" title="Снимков, где сегмент отметили не все разметчики">{{ s.one_sided }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-secondary">Нет данных</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div>
+        <div class="section-label">По парам разметчиков (весь передний план)</div>
+        <div class="card table-card">
+            <table class="data-table">
+                <thead><tr><th>Пара</th><th class="num">Снимков</th><th class="num">Средний IoU</th></tr></thead>
+                <tbody>
+                {% for p in report.pairs %}
+                <tr><td>{{ p.a }} — {{ p.b }}</td><td class="num">{{ p.patients }}</td><td class="num">{{ p.mean_iou_pct|default_if_none:"—" }}%</td></tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-secondary">Нет данных</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="section-label mt-24">Снимки</div>
+<div class="chips">
+    <a class="chip {% if not only_low %}active{% endif %}" href="?">Все<span class="n">{{ patients_total }}</span></a>
+    <a class="chip {% if only_low %}active{% endif %}" href="?low=1">Есть расхождения<span class="n">{{ low_total }}</span></a>
+</div>
+<div class="card table-card">
+    <table class="data-table">
+        <thead>
+            <tr><th>Снимок</th><th>Разметчики</th><th class="num">Мин. IoU</th><th>Сегменты: общий IoU · худшая пара</th></tr>
+        </thead>
+        <tbody>
+        {% for p in patients %}
+        <tr>
+            <td style="font-weight: 500;">{{ p.patient }}</td>
+            <td>{{ p.markers|join:", " }}</td>
+            <td class="num {% if p.low_count %}iou-low{% endif %}">{{ p.min_iou_pct|default_if_none:"—" }}%</td>
+            <td>
+                <div class="seg-list">
+                {% for s in p.segments %}
+                    <span class="seg-item {% if s.low %}low{% endif %}"
+                          title="{% if s.worst_pair %}Худшая пара: {{ s.worst_pair|join:' и ' }}, {{ s.worst_pair_iou_pct }}%{% endif %}{% if s.missed_by %}. Не отметили: {{ s.missed_by|join:', ' }}{% endif %}">
+                        {{ s.seg }} {{ s.iou_pct|default_if_none:"—" }}%{% if s.worst_pair %} · {{ s.worst_pair_iou_pct }}%{% endif %}{% if s.missed_by %} <span class="miss">(нет у: {{ s.missed_by|join:", " }})</span>{% endif %}
+                    </span>
+                {% endfor %}
+                </div>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-secondary">Нет снимков{% if only_low %} с расхождениями{% endif %}.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if report.skipped %}
+<div class="section-label mt-24">Не вошло в расчёт</div>
+<div class="card table-card">
+    <table class="data-table">
+        <thead><tr><th>Снимок</th><th>Разметчик</th><th>Причина</th><th>Подробности</th></tr></thead>
+        <tbody>
+        {% for s in report.skipped %}
+        <tr><td>{{ s.patient_key }}</td><td>{{ s.marker_id|default:"—" }}</td><td>{{ s.reason }}</td><td class="text-secondary text-sm">{{ s.detail }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<p class="text-secondary text-sm mt-24">
+    Данные собраны скриптом <code>pipeline/4_analyze_consistency.py</code>.
+    Подробные цифры по каждой паре и сегменту — в XLSX-отчёте того же запуска.
+</p>
+{% endblock %}
